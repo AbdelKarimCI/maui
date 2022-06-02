@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:viewModels="clr-namespace:BillingSuite.ViewModels"
+    x:Class="BillingSuite.Pages.ProductsPage"
+    x:DataType="viewModels:ProductsViewModel"
+    Title="{Binding Title}"
+    x:Name="ProductsPage">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Ajouter" Command="{Binding Source={x:Reference ProductsPage}, Path=BindingContext.GoToCreateCommand}" />
+    </ContentPage.ToolbarItems>
+    <StackLayout Spacing="12">
+        <SearchBar Placeholder="Rechercher un produit"
+                   Text="{Binding SearchTerm}"
+                   SearchCommand="{Binding SearchCommand}"
+                   CancelButtonColor="{StaticResource PrimaryColor}" />
+
+        <CollectionView ItemsSource="{Binding Items}"
+                        SelectionMode="None">
+            <CollectionView.EmptyView>
+                <StackLayout Padding="24" HorizontalOptions="Center" VerticalOptions="Center">
+                    <Label Text="Aucun produit pour le moment." HorizontalTextAlignment="Center" />
+                </StackLayout>
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:Product" xmlns:models="clr-namespace:BillingSuite.Models">
+                    <SwipeView>
+                        <SwipeView.RightItems>
+                            <SwipeItems Mode="Execute">
+                                <SwipeItem Text="Modifier"
+                                           BackgroundColor="{StaticResource PrimaryLightColor}"
+                                           Command="{Binding Source={x:Reference ProductsPage}, Path=BindingContext.GoToEditCommand}"
+                                           CommandParameter="{Binding .}" />
+                                <SwipeItem Text="Supprimer"
+                                           BackgroundColor="{StaticResource DangerColor}"
+                                           Command="{Binding Source={x:Reference ProductsPage}, Path=BindingContext.DeleteCommand}"
+                                           CommandParameter="{Binding .}" />
+                            </SwipeItems>
+                        </SwipeView.RightItems>
+
+                        <Grid Padding="12"
+                              RowDefinitions="Auto,Auto"
+                              BackgroundColor="{StaticResource SurfaceColor}"
+                              Margin="0,0,0,12">
+                            <Label Text="{Binding Name}" FontAttributes="Bold" FontSize="18" />
+                            <Label Grid.Row="1"
+                                   Text="{Binding Description}"
+                                   TextColor="{StaticResource TextSecondaryColor}"
+                                   LineBreakMode="WordWrap" />
+                            <Label Text="{Binding UnitPrice, StringFormat='{}{0:C}'}"
+                                   HorizontalOptions="End"
+                                   VerticalOptions="Center"
+                                   FontAttributes="Bold" />
+                        </Grid>
+                    </SwipeView>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </StackLayout>
+</ContentPage>

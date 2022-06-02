@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:viewModels="clr-namespace:BillingSuite.ViewModels"
+    x:Class="BillingSuite.Pages.InvoiceEditorPage"
+    x:DataType="viewModels:InvoiceEditorViewModel"
+    Title="Facture"
+    x:Name="InvoiceEditor">
+    <ScrollView>
+        <VerticalStackLayout Spacing="16">
+            <Picker Title="Client"
+                    ItemsSource="{Binding Clients}"
+                    ItemDisplayBinding="{Binding FullName}"
+                    SelectedItem="{Binding SelectedClient}" />
+
+            <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="8">
+                <Picker Grid.Column="0"
+                        Title="Produit"
+                        ItemsSource="{Binding Products}"
+                        ItemDisplayBinding="{Binding Name}"
+                        SelectedItem="{Binding SelectedProduct}" />
+                <Entry Grid.Column="1"
+                       Placeholder="Quantité"
+                       Keyboard="Numeric"
+                       Text="{Binding Quantity}" />
+                <Entry Grid.Column="2"
+                       Placeholder="Remise"
+                       Keyboard="Numeric"
+                       WidthRequest="100"
+                       Text="{Binding Discount}" />
+            </Grid>
+
+            <Button Text="Ajouter la ligne"
+                    Command="{Binding AddLineCommand}" />
+
+            <CollectionView ItemsSource="{Binding Lines}"
+                            SelectionMode="None">
+                <CollectionView.EmptyView>
+                    <StackLayout Padding="12" HorizontalOptions="Center">
+                        <Label Text="Aucune ligne pour l'instant." />
+                    </StackLayout>
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="viewModels:InvoiceLineItem">
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Padding="12" BackgroundColor="{StaticResource SurfaceColor}" Margin="0,0,0,12">
+                            <Label Text="{Binding Product.Name}" FontAttributes="Bold" />
+                            <Label Grid.Column="1" Text="{Binding LineTotal, StringFormat='{}{0:C}'}" FontAttributes="Bold" HorizontalOptions="End" />
+                            <Label Grid.Row="1" Text="{Binding Quantity, StringFormat='Quantité : {0}'}" TextColor="{StaticResource TextSecondaryColor}" />
+                            <Label Grid.Row="1" Grid.Column="1" Text="{Binding UnitPrice, StringFormat='PU : {0:C}'}" TextColor="{StaticResource TextSecondaryColor}" HorizontalOptions="End" />
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding Source={x:Reference InvoiceEditor}, Path=BindingContext.RemoveLineCommand}" CommandParameter="{Binding .}" />
+                            </Grid.GestureRecognizers>
+                        </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <Frame Padding="16" BackgroundColor="{StaticResource SurfaceColor}" HasShadow="False">
+                <Label Text="{Binding Total, StringFormat='Total : {0:C}'}" FontAttributes="Bold" HorizontalTextAlignment="End" />
+            </Frame>
+
+            <Button Text="Sauvegarder la facture"
+                    Command="{Binding SaveCommand}"
+                    IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBoolConverter}}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

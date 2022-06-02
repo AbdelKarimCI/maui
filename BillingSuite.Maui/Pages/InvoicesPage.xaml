@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:viewModels="clr-namespace:BillingSuite.ViewModels"
+    x:Class="BillingSuite.Pages.InvoicesPage"
+    x:DataType="viewModels:InvoicesViewModel"
+    Title="{Binding Title}"
+    x:Name="InvoicesPage">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Nouvelle facture" Command="{Binding Source={x:Reference InvoicesPage}, Path=BindingContext.GoToCreateCommand}" />
+    </ContentPage.ToolbarItems>
+    <StackLayout Spacing="12">
+        <SearchBar Placeholder="Rechercher une facture"
+                   Text="{Binding SearchTerm}"
+                   SearchCommand="{Binding RefreshCommand}"
+                   CancelButtonColor="{StaticResource PrimaryColor}" />
+
+        <CollectionView ItemsSource="{Binding Items}"
+                        SelectionMode="None">
+            <CollectionView.EmptyView>
+                <StackLayout Padding="24" HorizontalOptions="Center" VerticalOptions="Center">
+                    <Label Text="Aucune facture pour le moment." HorizontalTextAlignment="Center" />
+                </StackLayout>
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="viewModels:InvoiceSummary">
+                    <SwipeView>
+                        <SwipeView.RightItems>
+                            <SwipeItems Mode="Execute">
+                                <SwipeItem Text="Modifier"
+                                           BackgroundColor="{StaticResource PrimaryLightColor}"
+                                           Command="{Binding Source={x:Reference InvoicesPage}, Path=BindingContext.OpenCommand}"
+                                           CommandParameter="{Binding .}" />
+                                <SwipeItem Text="Supprimer"
+                                           BackgroundColor="{StaticResource DangerColor}"
+                                           Command="{Binding Source={x:Reference InvoicesPage}, Path=BindingContext.DeleteCommand}"
+                                           CommandParameter="{Binding .}" />
+                            </SwipeItems>
+                        </SwipeView.RightItems>
+
+                        <Frame Margin="0,0,0,12"
+                               Padding="12"
+                               BackgroundColor="{StaticResource SurfaceColor}"
+                               HasShadow="False">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
+                                <Label Text="{Binding DisplayNumber}" FontAttributes="Bold" FontSize="18" />
+                                <Label Grid.Column="1" Text="{Binding Total, StringFormat='{}{0:C}'}" FontAttributes="Bold" HorizontalOptions="End" />
+                                <Label Grid.Row="1" Text="{Binding ClientName}" TextColor="{StaticResource TextSecondaryColor}" />
+                                <Label Grid.Row="2"
+                                       Text="{Binding IssueDate, StringFormat='Emise le {0:dd/MM/yyyy}'}"
+                                       TextColor="{StaticResource TextSecondaryColor}" />
+                                <Button Grid.Column="1"
+                                        Grid.Row="1"
+                                        Text="{Binding Status}"
+                                        BackgroundColor="{StaticResource SecondaryColor}"
+                                        TextColor="White"
+                                        CornerRadius="12"
+                                        Padding="12,4"
+                                        HorizontalOptions="End" />
+                            </Grid>
+                            <Frame.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding Source={x:Reference InvoicesPage}, Path=BindingContext.OpenCommand}" CommandParameter="{Binding .}" />
+                            </Frame.GestureRecognizers>
+                        </Frame>
+                    </SwipeView>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </StackLayout>
+</ContentPage>

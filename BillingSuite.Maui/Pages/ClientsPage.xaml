@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:viewModels="clr-namespace:BillingSuite.ViewModels"
+    x:Class="BillingSuite.Pages.ClientsPage"
+    x:DataType="viewModels:ClientsViewModel"
+    Title="{Binding Title}"
+    x:Name="ClientsPage">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Ajouter" Command="{Binding Source={x:Reference ClientsPage}, Path=BindingContext.GoToCreateCommand}" />
+    </ContentPage.ToolbarItems>
+    <StackLayout Spacing="12">
+        <SearchBar Placeholder="Rechercher un client"
+                   Text="{Binding SearchTerm}"
+                   SearchCommand="{Binding SearchCommand}"
+                   CancelButtonColor="{StaticResource PrimaryColor}" />
+
+        <CollectionView ItemsSource="{Binding Items}"
+                        SelectionMode="None">
+            <CollectionView.EmptyView>
+                <StackLayout Padding="24" HorizontalOptions="Center" VerticalOptions="Center">
+                    <Label Text="Aucun client pour le moment." HorizontalTextAlignment="Center" />
+                </StackLayout>
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:Client" xmlns:models="clr-namespace:BillingSuite.Models">
+                    <SwipeView>
+                        <SwipeView.RightItems>
+                            <SwipeItems Mode="Execute">
+                                <SwipeItem Text="Modifier"
+                                           BackgroundColor="{StaticResource PrimaryLightColor}"
+                                           Command="{Binding Source={x:Reference ClientsPage}, Path=BindingContext.GoToEditCommand}"
+                                           CommandParameter="{Binding .}" />
+                                <SwipeItem Text="Supprimer"
+                                           BackgroundColor="{StaticResource DangerColor}"
+                                           Command="{Binding Source={x:Reference ClientsPage}, Path=BindingContext.DeleteCommand}"
+                                           CommandParameter="{Binding .}" />
+                            </SwipeItems>
+                        </SwipeView.RightItems>
+
+                        <Grid Padding="12"
+                              ColumnDefinitions="Auto,*"
+                              BackgroundColor="{StaticResource SurfaceColor}"
+                              Margin="0,0,0,12">
+                            <Border BackgroundColor="{StaticResource PrimaryLightColor}" StrokeShape="RoundRectangle 32" WidthRequest="48" HeightRequest="48" VerticalOptions="Center">
+                                <Label Text="{Binding FullName, Converter={StaticResource InitialsConverter}}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" TextColor="White" FontAttributes="Bold" />
+                            </Border>
+                            <VerticalStackLayout Grid.Column="1" Margin="12,0,0,0">
+                                <Label Text="{Binding FullName}" FontAttributes="Bold" />
+                                <Label Text="{Binding Email}" FontSize="12" TextColor="{StaticResource TextSecondaryColor}" />
+                                <Label Text="{Binding Phone}" FontSize="12" TextColor="{StaticResource TextSecondaryColor}" />
+                            </VerticalStackLayout>
+                        </Grid>
+                    </SwipeView>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </StackLayout>
+</ContentPage>

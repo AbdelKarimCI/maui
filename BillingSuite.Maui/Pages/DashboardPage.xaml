@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:viewModels="clr-namespace:BillingSuite.ViewModels"
+    x:Class="BillingSuite.Pages.DashboardPage"
+    x:DataType="viewModels:DashboardViewModel"
+    Title="{Binding Title}">
+    <RefreshView Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsBusy}">
+        <ScrollView>
+            <VerticalStackLayout Spacing="16">
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
+                    <Frame Margin="0,0,12,0" Padding="16" BackgroundColor="{StaticResource SurfaceColor}" HasShadow="False">
+                        <VerticalStackLayout>
+                            <Label Text="Clients" FontSize="14" TextColor="{StaticResource TextSecondaryColor}" />
+                            <Label Text="{Binding ClientsCount}" FontAttributes="Bold" FontSize="32" />
+                        </VerticalStackLayout>
+                    </Frame>
+
+                    <Frame Grid.Column="1" Padding="16" BackgroundColor="{StaticResource SurfaceColor}" HasShadow="False">
+                        <VerticalStackLayout>
+                            <Label Text="Produits" FontSize="14" TextColor="{StaticResource TextSecondaryColor}" />
+                            <Label Text="{Binding ProductsCount}" FontAttributes="Bold" FontSize="32" />
+                        </VerticalStackLayout>
+                    </Frame>
+
+                    <Frame Grid.Row="1" Padding="16" BackgroundColor="{StaticResource SurfaceColor}" HasShadow="False">
+                        <VerticalStackLayout>
+                            <Label Text="Factures" FontSize="14" TextColor="{StaticResource TextSecondaryColor}" />
+                            <Label Text="{Binding InvoicesCount}" FontAttributes="Bold" FontSize="32" />
+                        </VerticalStackLayout>
+                    </Frame>
+
+                    <Frame Grid.Row="1" Grid.Column="1" Padding="16" BackgroundColor="{StaticResource SurfaceColor}" HasShadow="False">
+                        <VerticalStackLayout>
+                            <Label Text="Chiffre du mois" FontSize="14" TextColor="{StaticResource TextSecondaryColor}" />
+                            <Label Text="{Binding MonthlyRevenue, StringFormat='{}{0:C}'}" FontAttributes="Bold" FontSize="28" />
+                        </VerticalStackLayout>
+                    </Frame>
+                </Grid>
+
+                <Frame Padding="16" BackgroundColor="{StaticResource SurfaceColor}" HasShadow="False">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Balance en attente" FontSize="14" TextColor="{StaticResource TextSecondaryColor}" />
+                        <Label Text="{Binding OutstandingBalance, StringFormat='{}{0:C}'}" FontAttributes="Bold" FontSize="24" />
+                        <Label Text="Suivez vos encaissements et relancez vos clients directement depuis l'application."
+                               TextColor="{StaticResource TextSecondaryColor}" />
+                    </VerticalStackLayout>
+                </Frame>
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
+</ContentPage>
