@@ -1,0 +1,154 @@
+@page "/clients"
+
+@inject IBillingRepository Repository
+
+<h2 class="mb-4">Gestion des clients</h2>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card card-form shadow-sm">
+            <div class="card-header">
+                <strong>@(_formModel.Id == 0 ? "Nouveau client" : $"Edition client #{_formModel.Id}")</strong>
+            </div>
+            <div class="card-body">
+                <EditForm Model="_formModel" OnValidSubmit="SaveAsync">
+                    <DataAnnotationsValidator />
+                    <div class="mb-3">
+                        <label class="form-label">Nom complet</label>
+                        <InputText class="form-control" @bind-Value="_formModel.FullName" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <InputText class="form-control" @bind-Value="_formModel.Email" type="email" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Telephone</label>
+                        <InputText class="form-control" @bind-Value="_formModel.Phone" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Adresse</label>
+                        <InputTextArea class="form-control" @bind-Value="_formModel.Address" rows="3" />
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <button class="btn btn-primary" type="submit">Enregistrer</button>
+                        @if (_formModel.Id != 0)
+                        {
+                            <button type="button" class="btn btn-secondary" @onclick="ResetForm">Annuler</button>
+                        }
+                        else
+                        {
+                            <span />
+                        }
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="d-flex align-items-center mb-3 gap-2">
+            <InputText class="form-control" placeholder="Rechercher..." @bind-Value="_searchTerm" />
+            <button class="btn btn-outline-primary" @onclick="LoadAsync">Filtrer</button>
+            <button class="btn btn-outline-secondary" @onclick="ClearSearch" disabled="@string.IsNullOrWhiteSpace(_searchTerm)">Annuler filtre</button>
+        </div>
+
+        @if (_isBusy)
+        {
+            <p>Chargement...</p>
+        }
+        else if (_clients.Count == 0)
+        {
+            <p class="alert alert-info">Aucun client disponible.</p>
+        }
+        else
+        {
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Nom</th>
+                        <th>Email</th>
+                        <th>Telephone</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var client in _clients)
+                {
+                    <tr>
+                        <td>@client.FullName</td>
+                        <td>@client.Email</td>
+                        <td>@client.Phone</td>
+                        <td class="text-end">
+                            <button class="btn btn-sm btn-outline-primary me-2" @onclick="() => EditClient(client)">Editer</button>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteClientAsync(client.Id)">Supprimer</button>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
+
+@code {
+    private readonly List<Client> _clients = new();
+    private Client _formModel = new();
+    private string? _searchTerm;
+    private bool _isBusy;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _isBusy = true;
+        try
+        {
+            _clients.Clear();
+            var results = await Repository.GetClientsAsync(_searchTerm);
+            _clients.AddRange(results);
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        await Repository.SaveClientAsync(_formModel);
+        ResetForm();
+        await LoadAsync();
+    }
+
+    private void EditClient(Client client)
+    {
+        _formModel = new Client
+        {
+            Id = client.Id,
+            FullName = client.FullName,
+            Email = client.Email,
+            Phone = client.Phone,
+            Address = client.Address
+        };
+    }
+
+    private void ResetForm()
+    {
+        _formModel = new Client();
+    }
+
+    private async Task DeleteClientAsync(int id)
+    {
+        await Repository.DeleteClientAsync(id);
+        if (_formModel.Id == id)
+        {
+            ResetForm();
+        }
+        await LoadAsync();
+    }
+
+    private async Task ClearSearch()
+    {
+        _searchTerm = null;
+        await LoadAsync();
+    }
+}

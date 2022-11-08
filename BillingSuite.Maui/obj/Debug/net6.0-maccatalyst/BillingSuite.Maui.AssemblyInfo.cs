@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("BillingSuite.Maui")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+fe938b7000bad7b0e9e62f16288ef5fc5a9b42de")]
 [assembly: System.Reflection.AssemblyProductAttribute("BillingSuite.Maui")]
 [assembly: System.Reflection.AssemblyTitleAttribute("BillingSuite.Maui")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

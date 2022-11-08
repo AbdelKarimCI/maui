@@ -1,0 +1,69 @@
+@page "/"
+
+@inject IBillingRepository Repository
+
+<h2 class="mb-4">Tableau de bord</h2>
+
+@if (_isBusy)
+{
+    <p>Chargement...</p>
+}
+else
+{
+    <div class="row g-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Clients</h5>
+                    <p class="display-6">@_clientCount</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Produits</h5>
+                    <p class="display-6">@_productCount</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Factures</h5>
+                    <p class="display-6">@_invoiceCount</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Revenus</h5>
+                    <p class="display-6">@_totalAmount.ToString("C")</p>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private bool _isBusy = true;
+    private int _clientCount;
+    private int _productCount;
+    private int _invoiceCount;
+    private decimal _totalAmount;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var clientsTask = Repository.GetClientsAsync();
+        var productsTask = Repository.GetProductsAsync();
+        var invoices = await Repository.GetInvoicesAsync(includeDetails: false);
+
+        _invoiceCount = invoices.Count;
+        _totalAmount = invoices.Sum(invoice => invoice.TotalAmount);
+        _clientCount = (await clientsTask).Count;
+        _productCount = (await productsTask).Count;
+
+        _isBusy = false;
+    }
+}

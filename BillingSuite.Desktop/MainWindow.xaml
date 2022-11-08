@@ -1,0 +1,174 @@
+<Window x:Class="BillingSuite.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="BillingSuite Desktop"
+        Width="1100"
+        Height="720">
+    <Grid Margin="12">
+        <TabControl>
+            <TabItem Header="Clients">
+                <Grid Margin="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="320" />
+                    </Grid.ColumnDefinitions>
+
+                    <DataGrid x:Name="ClientsGrid"
+                              AutoGenerateColumns="False"
+                              IsReadOnly="True"
+                              SelectionMode="Single"
+                              SelectionChanged="ClientsGrid_SelectionChanged">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Binding="{Binding FullName}" Header="Nom" Width="2*" />
+                            <DataGridTextColumn Binding="{Binding Email}" Header="Email" Width="2*" />
+                            <DataGridTextColumn Binding="{Binding Phone}" Header="Telephone" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <Border Grid.Column="1" Margin="12,0,0,0" Padding="12" BorderBrush="#DDD" BorderThickness="1" CornerRadius="4">
+                        <StackPanel>
+                            <TextBlock Text="Edition" FontWeight="Bold" FontSize="16" Margin="0 0 0 12" />
+                            <TextBlock Text="Nom complet" />
+                            <TextBox x:Name="ClientFullNameTextBox" Margin="0 4 0 12" />
+                            <TextBlock Text="Email" />
+                            <TextBox x:Name="ClientEmailTextBox" Margin="0 4 0 12" />
+                            <TextBlock Text="Telephone" />
+                            <TextBox x:Name="ClientPhoneTextBox" Margin="0 4 0 12" />
+                            <TextBlock Text="Adresse" />
+                            <TextBox x:Name="ClientAddressTextBox" Margin="0 4 0 12" AcceptsReturn="True" Height="60" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                                <Button Content="Enregistrer" Width="100" Click="SaveClientButton_Click" />
+                                <Button Content="Supprimer" Width="100" Click="DeleteClientButton_Click" />
+                                <Button Content="Reinitialiser" Width="100" Click="ResetClientButton_Click" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Produits">
+                <Grid Margin="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="320" />
+                    </Grid.ColumnDefinitions>
+
+                    <DataGrid x:Name="ProductsGrid"
+                              AutoGenerateColumns="False"
+                              IsReadOnly="True"
+                              SelectionMode="Single"
+                              SelectionChanged="ProductsGrid_SelectionChanged">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Binding="{Binding Sku}" Header="SKU" Width="*" />
+                            <DataGridTextColumn Binding="{Binding Name}" Header="Nom" Width="2*" />
+                            <DataGridTextColumn Binding="{Binding UnitPrice, StringFormat=C}" Header="Prix" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <Border Grid.Column="1" Margin="12,0,0,0" Padding="12" BorderBrush="#DDD" BorderThickness="1" CornerRadius="4">
+                        <StackPanel>
+                            <TextBlock Text="Edition" FontWeight="Bold" FontSize="16" Margin="0 0 0 12" />
+                            <TextBlock Text="SKU" />
+                            <TextBox x:Name="ProductSkuTextBox" Margin="0 4 0 12" />
+                            <TextBlock Text="Nom" />
+                            <TextBox x:Name="ProductNameTextBox" Margin="0 4 0 12" />
+                            <TextBlock Text="Description" />
+                            <TextBox x:Name="ProductDescriptionTextBox" Margin="0 4 0 12" AcceptsReturn="True" Height="60" TextWrapping="Wrap" />
+                            <TextBlock Text="Prix unitaire" />
+                            <TextBox x:Name="ProductPriceTextBox" Margin="0 4 0 12" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                                <Button Content="Enregistrer" Width="100" Click="SaveProductButton_Click" />
+                                <Button Content="Supprimer" Width="100" Click="DeleteProductButton_Click" />
+                                <Button Content="Reinitialiser" Width="100" Click="ResetProductButton_Click" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Factures">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="280" />
+                        <RowDefinition />
+                    </Grid.RowDefinitions>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="360" />
+                        </Grid.ColumnDefinitions>
+
+                        <DataGrid x:Name="InvoicesGrid"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  SelectionMode="Single"
+                                  SelectionChanged="InvoicesGrid_SelectionChanged">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Binding="{Binding Number}" Header="Numero" Width="*" />
+                                <DataGridTextColumn Binding="{Binding ClientId}" Header="Client" Width="*" />
+                                <DataGridTextColumn Binding="{Binding IssueDate, StringFormat=d}" Header="Emission" Width="*" />
+                                <DataGridTextColumn Binding="{Binding TotalAmount, StringFormat=C}" Header="Total" Width="*" />
+                                <DataGridTextColumn Binding="{Binding Status}" Header="Statut" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <Border Grid.Column="1" Margin="12,0,0,0" Padding="12" BorderBrush="#DDD" BorderThickness="1" CornerRadius="4">
+                            <StackPanel>
+                                <TextBlock Text="Edition" FontWeight="Bold" FontSize="16" Margin="0 0 0 12" />
+                                <TextBlock Text="Client" />
+                                <ComboBox x:Name="InvoiceClientComboBox"
+                                          DisplayMemberPath="FullName"
+                                          SelectedValuePath="Id"
+                                          Margin="0 4 0 12" />
+                                <TextBlock Text="Numero" />
+                                <TextBox x:Name="InvoiceNumberTextBox" Margin="0 4 0 12" />
+                                <TextBlock Text="Emission" />
+                                <DatePicker x:Name="InvoiceIssueDatePicker" Margin="0 4 0 12" />
+                                <TextBlock Text="Echeance" />
+                                <DatePicker x:Name="InvoiceDueDatePicker" Margin="0 4 0 12" />
+                                <TextBlock Text="Statut" />
+                                <TextBox x:Name="InvoiceStatusTextBox" Margin="0 4 0 12" />
+                                <TextBlock Text="Notes" />
+                                <TextBox x:Name="InvoiceNotesTextBox" Margin="0 4 0 12" AcceptsReturn="True" Height="60" TextWrapping="Wrap" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                                    <Button Content="Enregistrer" Width="100" Click="SaveInvoiceButton_Click" />
+                                    <Button Content="Supprimer" Width="100" Click="DeleteInvoiceButton_Click" />
+                                    <Button Content="Reinitialiser" Width="100" Click="ResetInvoiceButton_Click" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <StackPanel Grid.Row="1" Margin="0 12 0 0">
+                        <TextBlock Text="Details" FontWeight="Bold" FontSize="16" Margin="0 0 0 12" />
+
+                        <DataGrid x:Name="InvoiceDetailsGrid"
+                                  AutoGenerateColumns="False"
+                                  Height="180"
+                                  ItemsSource="{Binding InvoiceDetails}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Binding="{Binding ProductId}" Header="Produit" Width="*" />
+                                <DataGridTextColumn Binding="{Binding Quantity}" Header="Quantite" Width="*" />
+                                <DataGridTextColumn Binding="{Binding UnitPrice, StringFormat=C}" Header="PU" Width="*" />
+                                <DataGridTextColumn Binding="{Binding Discount, StringFormat=C}" Header="Remise" Width="*" />
+                                <DataGridTextColumn Binding="{Binding LineTotal, StringFormat=C}" Header="Total" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <UniformGrid Columns="5" Margin="0 12 0 0" HorizontalAlignment="Left" Width="520">
+                            <ComboBox x:Name="DetailProductComboBox"
+                                      DisplayMemberPath="Name"
+                                      SelectedValuePath="Id"
+                                      Margin="0 0 12 0" />
+                            <TextBox x:Name="DetailQuantityTextBox" Margin="0 0 12 0" Text="1" />
+                            <TextBox x:Name="DetailDiscountTextBox" Margin="0 0 12 0" Text="0" />
+                            <Button Content="Ajouter" Click="AddDetailButton_Click" Margin="0 0 12 0" />
+                            <Button Content="Supprimer" Click="RemoveDetailButton_Click" />
+                        </UniformGrid>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</Window>

@@ -1,0 +1,367 @@
+@page "/invoices"
+
+@inject IBillingRepository Repository
+
+<h2 class="mb-4">Gestion des factures</h2>
+
+<div class="row g-4">
+    <div class="col-12">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>@(_invoiceForm.Id == 0 ? "Nouvelle facture" : $"Edition facture #{_invoiceForm.Number}")</strong>
+                <button class="btn btn-sm btn-outline-secondary" @onclick="ResetForm">Nouvelle facture</button>
+            </div>
+            <div class="card-body">
+                <EditForm Model="_invoiceForm" OnValidSubmit="SaveInvoiceAsync">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Client</label>
+                            <InputSelect class="form-select" @bind-Value="_invoiceForm.ClientId" required>
+                                <option value="0">-- selectionner --</option>
+                                @foreach (var client in _clients)
+                                {
+                                    <option value="@client.Id">@client.FullName</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Numero</label>
+                            <div class="input-group">
+                                <InputText class="form-control" @bind-Value="_invoiceForm.Number" required />
+                                <button class="btn btn-outline-secondary" type="button" @onclick="GenerateNumber">Generer</button>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Date emission</label>
+                            <InputDate class="form-control" @bind-Value="_invoiceForm.IssueDate" />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Date echeance</label>
+                            <InputDate class="form-control" @bind-Value="_invoiceForm.DueDate" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Statut</label>
+                            <InputText class="form-control" @bind-Value="_invoiceForm.Status" />
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">Notes</label>
+                            <InputTextArea class="form-control" rows="2" @bind-Value="_invoiceForm.Notes" />
+                        </div>
+                    </div>
+
+                    <hr class="my-4" />
+
+                    <h5>Details</h5>
+                    <div class="row g-2 align-items-end mb-3">
+                        <div class="col-md-5">
+                            <label class="form-label">Produit</label>
+                            <InputSelect class="form-select" @bind-Value="_detailForm.ProductId">
+                                <option value="0">-- selectionner --</option>
+                                @foreach (var product in _products)
+                                {
+                                    <option value="@product.Id">@product.Name (@product.UnitPrice.ToString("C"))</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Quantite</label>
+                            <InputNumber class="form-control" @bind-Value="_detailForm.Quantity" />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Remise</label>
+                            <InputNumber class="form-control" @bind-Value="_detailForm.Discount" />
+                        </div>
+                        <div class="col-md-3 d-grid">
+                            <button type="button" class="btn btn-outline-primary" @onclick="AddDetail">Ajouter detail</button>
+                        </div>
+                    </div>
+
+                    @if (_details.Count == 0)
+                    {
+                        <p class="alert alert-info">Ajoutez au moins une ligne de detail.</p>
+                    }
+                    else
+                    {
+                        <table class="table table-sm table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Produit</th>
+                                    <th>Quantite</th>
+                                    <th>PU</th>
+                                    <th>Remise</th>
+                                    <th>Total</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var detail in _details)
+                            {
+                                <tr>
+                                    <td>@GetProductName(detail.ProductId)</td>
+                                    <td>@detail.Quantity</td>
+                                    <td>@detail.UnitPrice.ToString("C")</td>
+                                    <td>@detail.Discount.ToString("C")</td>
+                                    <td>@detail.LineTotal.ToString("C")</td>
+                                    <td class="text-end">
+                                        <button class="btn btn-sm btn-outline-danger" type="button" @onclick="() => RemoveDetail(detail)">Supprimer</button>
+                                    </td>
+                                </tr>
+                            }
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <th colspan="4" class="text-end">Total</th>
+                                    <th>@_details.Sum(d => d.LineTotal).ToString("C")</th>
+                                    <th></th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    }
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <button class="btn btn-primary" type="submit" disabled="@(!_details.Any())">Enregistrer la facture</button>
+                        @if (_invoiceForm.Id != 0)
+                        {
+                            <button class="btn btn-outline-danger" type="button" @onclick="() => DeleteInvoiceAsync(_invoiceForm.Id)">Supprimer</button>
+                        }
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <strong>Historique des factures</strong>
+            </div>
+            <div class="card-body">
+                @if (_isBusy)
+                {
+                    <p>Chargement...</p>
+                }
+                else if (_invoices.Count == 0)
+                {
+                    <p class="alert alert-info">Aucune facture disponible.</p>
+                }
+                else
+                {
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Numero</th>
+                                <th>Client</th>
+                                <th>Date</th>
+                                <th>Total</th>
+                                <th>Statut</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var invoice in _invoices)
+                        {
+                            <tr>
+                                <td>@invoice.Number</td>
+                                <td>@GetClientName(invoice.ClientId)</td>
+                                <td>@invoice.IssueDate.ToShortDateString()</td>
+                                <td>@invoice.TotalAmount.ToString("C")</td>
+                                <td>@invoice.Status</td>
+                                <td class="text-end">
+                                    <button class="btn btn-sm btn-outline-primary me-2" @onclick="() => EditInvoiceAsync(invoice)">Editer</button>
+                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteInvoiceAsync(invoice.Id)">Supprimer</button>
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private readonly List<Invoice> _invoices = new();
+    private readonly List<InvoiceDetail> _details = new();
+    private List<Client> _clients = new();
+    private List<Product> _products = new();
+    private Invoice _invoiceForm = new();
+    private InvoiceDetailForm _detailForm = new();
+    private bool _isBusy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadReferenceDataAsync();
+        ResetForm();
+        await LoadInvoicesAsync();
+    }
+
+    private async Task LoadReferenceDataAsync()
+    {
+        _clients = (await Repository.GetClientsAsync()).ToList();
+        _products = (await Repository.GetProductsAsync()).ToList();
+    }
+
+    private async Task LoadInvoicesAsync()
+    {
+        _isBusy = true;
+        try
+        {
+            _invoices.Clear();
+            var results = await Repository.GetInvoicesAsync(includeDetails: false);
+            _invoices.AddRange(results);
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task SaveInvoiceAsync()
+    {
+        var saved = await Repository.SaveInvoiceAsync(_invoiceForm, _details);
+        _invoiceForm = saved;
+        await LoadInvoicesAsync();
+        ResetForm();
+    }
+
+    private void GenerateNumber()
+    {
+        _invoiceForm.Number = GenerateInvoiceNumber();
+    }
+
+    private string GenerateInvoiceNumber()
+    {
+        var prefix = $"FAC-{DateTime.UtcNow:yyyyMMdd}-";
+        var last = _invoices
+            .Where(invoice => invoice.Number?.StartsWith(prefix, StringComparison.InvariantCultureIgnoreCase) == true)
+            .OrderByDescending(invoice => invoice.Number)
+            .FirstOrDefault();
+
+        var next = 1;
+        if (last != null)
+        {
+            var sequence = last.Number.Split('-').LastOrDefault();
+            if (int.TryParse(sequence, out var parsed))
+            {
+                next = parsed + 1;
+            }
+        }
+
+        return $"{prefix}{next:000}";
+    }
+
+    private void AddDetail()
+    {
+        if (_detailForm.ProductId == 0 || _detailForm.Quantity <= 0)
+        {
+            return;
+        }
+
+        var product = _products.FirstOrDefault(p => p.Id == _detailForm.ProductId);
+        if (product == null)
+        {
+            return;
+        }
+
+        var detail = new InvoiceDetail
+        {
+            Id = _detailForm.Id,
+            ProductId = product.Id,
+            Quantity = _detailForm.Quantity,
+            UnitPrice = product.UnitPrice,
+            Discount = _detailForm.Discount
+        };
+
+        if (detail.Id == 0)
+        {
+            _details.Add(detail);
+        }
+        else
+        {
+            var existing = _details.FirstOrDefault(d => d.Id == detail.Id);
+            if (existing != null)
+            {
+                existing.ProductId = detail.ProductId;
+                existing.Quantity = detail.Quantity;
+                existing.UnitPrice = detail.UnitPrice;
+                existing.Discount = detail.Discount;
+            }
+            else
+            {
+                _details.Add(detail);
+            }
+        }
+
+        _detailForm = new InvoiceDetailForm();
+    }
+
+    private void RemoveDetail(InvoiceDetail detail)
+    {
+        _details.Remove(detail);
+    }
+
+    private async Task EditInvoiceAsync(Invoice invoice)
+    {
+        _invoiceForm = new Invoice
+        {
+            Id = invoice.Id,
+            ClientId = invoice.ClientId,
+            Number = invoice.Number,
+            IssueDate = invoice.IssueDate,
+            DueDate = invoice.DueDate,
+            Status = invoice.Status,
+            Notes = invoice.Notes,
+            TotalAmount = invoice.TotalAmount
+        };
+
+        var details = await Repository.GetInvoiceDetailsAsync(invoice.Id);
+        _details.Clear();
+        _details.AddRange(details.Select(detail => new InvoiceDetail
+        {
+            Id = detail.Id,
+            InvoiceId = detail.InvoiceId,
+            ProductId = detail.ProductId,
+            Quantity = detail.Quantity,
+            UnitPrice = detail.UnitPrice,
+            Discount = detail.Discount
+        }));
+    }
+
+    private async Task DeleteInvoiceAsync(int id)
+    {
+        await Repository.DeleteInvoiceAsync(id);
+        if (_invoiceForm.Id == id)
+        {
+            ResetForm();
+        }
+        await LoadInvoicesAsync();
+    }
+
+    private void ResetForm()
+    {
+        _invoiceForm = new Invoice
+        {
+            IssueDate = DateTime.Today,
+            DueDate = DateTime.Today.AddDays(30),
+            Status = "Brouillon",
+            Number = GenerateInvoiceNumber()
+        };
+        _details.Clear();
+        _detailForm = new InvoiceDetailForm();
+    }
+
+    private string GetProductName(int productId) =>
+        _products.FirstOrDefault(product => product.Id == productId)?.Name ?? $"Produit #{productId}";
+
+    private string GetClientName(int clientId) =>
+        _clients.FirstOrDefault(client => client.Id == clientId)?.FullName ?? $"Client #{clientId}";
+
+    private sealed class InvoiceDetailForm
+    {
+        public int Id { get; set; }
+        public int ProductId { get; set; }
+        public int Quantity { get; set; } = 1;
+        public decimal Discount { get; set; }
+    }
+}

@@ -1,0 +1,154 @@
+@page "/products"
+
+@inject IBillingRepository Repository
+
+<h2 class="mb-4">Gestion des produits</h2>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card card-form shadow-sm">
+            <div class="card-header">
+                <strong>@(_productForm.Id == 0 ? "Nouveau produit" : $"Edition produit #{_productForm.Id}")</strong>
+            </div>
+            <div class="card-body">
+                <EditForm Model="_productForm" OnValidSubmit="SaveAsync">
+                    <DataAnnotationsValidator />
+                    <div class="mb-3">
+                        <label class="form-label">SKU</label>
+                        <InputText class="form-control" @bind-Value="_productForm.Sku" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Nom</label>
+                        <InputText class="form-control" @bind-Value="_productForm.Name" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <InputTextArea class="form-control" rows="3" @bind-Value="_productForm.Description" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Prix unitaire</label>
+                        <InputNumber class="form-control" @bind-Value="_productForm.UnitPrice" />
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <button class="btn btn-primary" type="submit">Enregistrer</button>
+                        @if (_productForm.Id != 0)
+                        {
+                            <button type="button" class="btn btn-secondary" @onclick="ResetForm">Annuler</button>
+                        }
+                        else
+                        {
+                            <span />
+                        }
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="d-flex align-items-center mb-3 gap-2">
+            <InputText class="form-control" placeholder="Rechercher..." @bind-Value="_searchTerm" />
+            <button class="btn btn-outline-primary" @onclick="LoadAsync">Filtrer</button>
+            <button class="btn btn-outline-secondary" @onclick="ClearSearch" disabled="@string.IsNullOrWhiteSpace(_searchTerm)">Annuler filtre</button>
+        </div>
+
+        @if (_isBusy)
+        {
+            <p>Chargement...</p>
+        }
+        else if (_products.Count == 0)
+        {
+            <p class="alert alert-info">Aucun produit disponible.</p>
+        }
+        else
+        {
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>SKU</th>
+                        <th>Nom</th>
+                        <th>Prix</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var product in _products)
+                {
+                    <tr>
+                        <td>@product.Sku</td>
+                        <td>@product.Name</td>
+                        <td>@product.UnitPrice.ToString("C")</td>
+                        <td class="text-end">
+                            <button class="btn btn-sm btn-outline-primary me-2" @onclick="() => Edit(product)">Editer</button>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(product.Id)">Supprimer</button>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
+
+@code {
+    private readonly List<Product> _products = new();
+    private Product _productForm = new();
+    private string? _searchTerm;
+    private bool _isBusy;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _isBusy = true;
+        try
+        {
+            _products.Clear();
+            var results = await Repository.GetProductsAsync(_searchTerm);
+            _products.AddRange(results);
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        await Repository.SaveProductAsync(_productForm);
+        ResetForm();
+        await LoadAsync();
+    }
+
+    private void Edit(Product product)
+    {
+        _productForm = new Product
+        {
+            Id = product.Id,
+            Sku = product.Sku,
+            Name = product.Name,
+            Description = product.Description,
+            UnitPrice = product.UnitPrice
+        };
+    }
+
+    private void ResetForm()
+    {
+        _productForm = new Product();
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        await Repository.DeleteProductAsync(id);
+        if (_productForm.Id == id)
+        {
+            ResetForm();
+        }
+        await LoadAsync();
+    }
+
+    private async Task ClearSearch()
+    {
+        _searchTerm = null;
+        await LoadAsync();
+    }
+}

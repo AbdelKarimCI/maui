@@ -1,60 +1,82 @@
-# BillingSuite MAUI 6.0
+# BillingSuite .NET 7 (MAUI & Full Stack)
 
-Application de facturation multiplateforme bâtie avec .NET MAUI 6. Elle propose un ensemble complet de fonctionnalités CRUD pour la gestion des clients, des produits, des factures et des lignes de détail, tout en illustrant les nouveautés clés de la plateforme MAUI.
+Suite de facturation construite autour de .NET 7 et des technologies disponibles. La solution illustre une experience coherent entre mobile/desktop (.NET MAUI), web (Blazor Server), API REST (Minimal API) et outils back office (console et WPF), le tout appuye sur un noyau fonctionnel partage.
 
-## Fonctionnalités principales
-- Tableau de bord synthétique avec les indicateurs clés (clients, produits, factures, chiffre du mois et balance en attente).
-- Gestion complète des clients et des produits (création, consultation, modification, suppression) avec navigation Shell et interactions gestuelles.
-- Gestion des factures incluant la composition de lignes à partir du catalogue produit, le calcul des montants et la génération automatique de numéros.
-- Persistance locale via SQLite (`sqlite-net-pcl`) avec préremplissage d’exemples pour la démonstration.
-- Architecture MVVM basée sur `CommunityToolkit.Mvvm` et services partagés, injection de dépendances MAUI et helpers partagés.
-
-## Structure du projet
+## Contenu de la solution
 ```
 BillingSuite.sln
-└─ BillingSuite.Maui/
-   ├─ App.xaml / AppShell.xaml            # Composition de l’interface et navigation Shell
-   ├─ MauiProgram.cs                      # Configuration MAUI, DI, CommunityToolkit
-   ├─ Models/                             # Entités Client, Product, Invoice, InvoiceDetail
-   ├─ Services/                           # Accès SQLite, données de démonstration
-   ├─ Repositories/                       # Couche d’accès aux données (async)
-   ├─ ViewModels/                         # Logique de présentation (Dashboard, CRUD)
-   ├─ Pages/                              # Pages XAML pour tableau de bord et écrans CRUD
-   └─ Platforms/                          # Fichiers spécifiques Android, iOS, MacCatalyst, Windows
+├─ BillingSuite.Domain/          # Modeles, interfaces et seed data partages (sqlite-net, repository memoire)
+├─ BillingSuite.Maui/            # Application MAUI multiplateforme (Android, iOS, MacCatalyst, Windows)
+├─ BillingSuite.Desktop/         # Application WPF .NET 7 dediee aux postes Windows
+├─ BillingSuite.Web/             # Application web Blazor Server avec formulaires CRUD
+├─ BillingSuite.Api/             # API REST Minimal API + Swagger pour toutes les entites
+└─ BillingSuite.Console/         # Interface CLI pour les operations rapides et la facturation offline
 ```
 
-## Technologies et librairies
-- .NET 6.0 + MAUI (GA mai 2022)
-- `CommunityToolkit.Maui` 1.0.x pour les contrôles et helpers ajoutés
-- `CommunityToolkit.Mvvm` 7.1.x pour l’implémentation MVVM moderne
-- `sqlite-net-pcl` 1.8.x pour l’accès aux données locales asynchrones
+## Fonctionnalites clefs
+- CRUD complet sur clients, produits, factures et lignes de facture.
+- Seed data coherente via `BillingSuite.Domain.SampleData` et depot en memoire partage.
+- Migration MAUI vers .NET 7.0.49 : Shell, CommunityToolkit.Maui 2.0.0, CommunityToolkit.Mvvm 8.0.0, SQLite locale.
+- API REST documentee (Swagger) pour integrer mobiles, web ou ERP.
+- Blazor Server pour une experience web productivite (tableaux, formulaires, generation de numero de facture).
+- Console et WPF : outils complementaires pour les equipes operations/finance.
 
-## Pré-requis
-1. SDK .NET 6.0.3xx (ou supérieur compatible) et workloads MAUI installés :
+## Technologies
+- .NET 7 GA et .NET MAUI 7.0.49.
+- CommunityToolkit.Maui 2.0.0 et CommunityToolkit.Mvvm 8.0.0.
+- sqlite-net-pcl 1.8.x pour la persistance locale.
+- ASP.NET Core Minimal API + SwaggerGen.
+- Blazor Server et Razor Components.
+- WPF .NET 7 pour un poste Windows natif.
+
+## Prerequis
+1. SDK .NET 7.0.10x (ou superieur) avec workloads MAUI 7 installes :
    ```powershell
    dotnet workload install maui
    ```
-2. Visual Studio 2022 17.3 Preview (ou VS Code + CLI) avec les outils MAUI.
-3. Émulateur Android, iOS ou machine Windows pour exécuter et tester l’application.
+2. Visual Studio 2022 17.4+ (MAUI/Blazor/WPF) ou CLI .NET 7.
+3. Windows 11/10 pour WPF et le head WinUI MAUI. macOS requis pour les builds iOS/MacCatalyst.
 
-## Démarrage rapide
+## Demarrage rapide
+### MAUI (desktop Windows)
 ```powershell
-# Restaurer et construire
 cd BillingSuite.Maui
-dotnet restore
-
-# Exécuter sous Windows (WinUI)
-dotnet build -t:Run -f net6.0-windows10.0.19041.0
-
-# Exécuter sur Android
-dotnet build -t:Run -f net6.0-android
+dotnet build -t:Run -f net7.0-windows10.0.19041.0
 ```
-Les workloads iOS/MacCatalyst nécessitent macOS avec Xcode 13.4.
 
-## Points d’extension
-- Intégration aisée d’API REST en remplaçant la couche `Repositories` par des adaptateurs.
-- Ajout d’authentification ou de synchronisation distante via `CommunityToolkit.Maui`.
-- Génération de documents PDF (factures) ou export (CSV/Excel) à partir des données en mémoire.
+### API REST
+```powershell
+cd BillingSuite.Api
+dotnet run
+# Swagger: https://localhost:5001/swagger
+```
+
+### Blazor Server
+```powershell
+cd BillingSuite.Web
+dotnet run
+```
+
+### Console
+```powershell
+cd BillingSuite.Console
+dotnet run
+```
+
+### Desktop WPF
+```powershell
+cd BillingSuite.Desktop
+dotnet run
+```
+
+## Extension et integration
+- Remplacer `InMemoryBillingRepository` par une implementation EF Core ou microservices.
+- Partager le noyau `BillingSuite.Domain` avec des tests unitaires xUnit ou SpecFlow.
+- Ajouter l authentification (Identity, Azure AD) dans l API et Blazor pour une experience securisee.
+- Connecter la console ou WPF a l API via HttpClient pour basculer en mode connecte.
 
 ## Licence
-Ce dépôt est fourni à des fins de démonstration technique et peut servir de base à un projet commercial après adaptation.
+Depot destine a la demonstration technique. Adaptations commerciales autorisees apres validation.
+
+
+
