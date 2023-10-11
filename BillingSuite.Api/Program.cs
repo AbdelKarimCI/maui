@@ -1,14 +1,46 @@
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using BillingSuite.Domain.Abstractions;
 using BillingSuite.Domain.Repositories;
 using BillingSuite.Models;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.OutputCaching;
+using Microsoft.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSingleton<IBillingRepository, InMemoryBillingRepository>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler();
+builder.Services.AddOutputCache(options =>
+{
+    options.AddBasePolicy(policy => policy.Expire(TimeSpan.FromSeconds(30)));
+});
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddFixedWindowLimiter("api", configure =>
+    {
+        configure.PermitLimit = 100;
+        configure.Window = TimeSpan.FromMinutes(1);
+        configure.QueueLimit = 0;
+    });
+});
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+        policy.AllowAnyOrigin()
+              .AllowAnyHeader()
+              .AllowAnyMethod());
+});
 
 var app = builder.Build();
+
+app.UseCors();
+app.UseExceptionHandler();
+app.UseRateLimiter();
+app.UseOutputCache();
 
 if (app.Environment.IsDevelopment())
 {
@@ -16,7 +48,9 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-var api = app.MapGroup("/api");
+var api = app.MapGroup("/api")
+    .RequireRateLimiting("api")
+    .WithOpenApi();
 
 MapClientEndpoints(api);
 MapProductEndpoints(api);
@@ -26,142 +60,292 @@ app.Run();
 
 static void MapClientEndpoints(RouteGroupBuilder api)
 {
-    api.MapGet("/clients", async (string? search, IBillingRepository repository) =>
+    var clients = api.MapGroup("/clients");
+
+    clients.MapGet("/", async Task<Ok<IReadOnlyList<Client>>> (string? search, IBillingRepository repository) =>
     {
-        var clients = await repository.GetClientsAsync(search);
-        return Results.Ok(clients);
+        var result = await repository.GetClientsAsync(search);
+        return TypedResults.Ok(result);
     })
     .WithName("GetClients")
-    .WithOpenApi();
+    .CacheOutput(policy => policy.Tag("clients").SetVaryByQuery("search"));
 
-    api.MapGet("/clients/{id:int}", async (int id, IBillingRepository repository) =>
+    clients.MapGet("/{id:int}", async Task<Results<Ok<Client>, NotFound>> (int id, IBillingRepository repository) =>
     {
         var client = await repository.GetClientAsync(id);
-        return client is null ? Results.NotFound() : Results.Ok(client);
+        return client is null ? TypedResults.NotFound() : TypedResults.Ok(client);
     })
-    .WithName("GetClientById")
-    .WithOpenApi();
+    .WithName("GetClient")
+    .CacheOutput(policy => policy.Tag("clients").SetVaryByRouteValue("id"));
 
-    api.MapPost("/clients", async (Client client, IBillingRepository repository) =>
+    clients.MapPost("/", async Task<CreatedAtRoute<Client>> (Client client, IBillingRepository repository, IOutputCacheStore cache, HttpContext context) =>
     {
         var created = await repository.SaveClientAsync(client);
-        return Results.Created($"/api/clients/{created.Id}", created);
+        await cache.EvictByTagAsync("clients", context.RequestAborted);
+        await cache.EvictByTagAsync("invoices", context.RequestAborted);
+        return TypedResults.CreatedAtRoute(created, "GetClient", new { id = created.Id });
     })
-    .WithName("CreateClient")
-    .WithOpenApi();
+    .WithName("CreateClient");
 
-    api.MapPut("/clients/{id:int}", async (int id, Client client, IBillingRepository repository) =>
+    clients.MapPut("/{id:int}", async Task<Results<Ok<Client>, NotFound>> (int id, Client client, IBillingRepository repository, IOutputCacheStore cache, HttpContext context) =>
     {
+        var existing = await repository.GetClientAsync(id);
+        if (existing is null)
+        {
+            return TypedResults.NotFound();
+        }
+
         client.Id = id;
         var updated = await repository.SaveClientAsync(client);
-        return Results.Ok(updated);
+        await cache.EvictByTagAsync("clients", context.RequestAborted);
+        await cache.EvictByTagAsync("invoices", context.RequestAborted);
+        return TypedResults.Ok(updated);
     })
-    .WithName("UpdateClient")
-    .WithOpenApi();
+    .WithName("UpdateClient");
 
-    api.MapDelete("/clients/{id:int}", async (int id, IBillingRepository repository) =>
+    clients.MapDelete("/{id:int}", async Task<Results<NoContent, NotFound>> (int id, IBillingRepository repository, IOutputCacheStore cache, HttpContext context) =>
     {
+        var existing = await repository.GetClientAsync(id);
+        if (existing is null)
+        {
+            return TypedResults.NotFound();
+        }
+
         await repository.DeleteClientAsync(id);
-        return Results.NoContent();
+        await cache.EvictByTagAsync("clients", context.RequestAborted);
+        await cache.EvictByTagAsync("invoices", context.RequestAborted);
+        return TypedResults.NoContent();
     })
-    .WithName("DeleteClient")
-    .WithOpenApi();
+    .WithName("DeleteClient");
 }
 
 static void MapProductEndpoints(RouteGroupBuilder api)
 {
-    api.MapGet("/products", async (string? search, IBillingRepository repository) =>
+    var products = api.MapGroup("/products");
+
+    products.MapGet("/", async Task<Ok<IReadOnlyList<Product>>> (string? search, IBillingRepository repository) =>
     {
-        var products = await repository.GetProductsAsync(search);
-        return Results.Ok(products);
+        var result = await repository.GetProductsAsync(search);
+        return TypedResults.Ok(result);
     })
     .WithName("GetProducts")
-    .WithOpenApi();
+    .CacheOutput(policy => policy.Tag("products").SetVaryByQuery("search"));
 
-    api.MapGet("/products/{id:int}", async (int id, IBillingRepository repository) =>
+    products.MapGet("/{id:int}", async Task<Results<Ok<Product>, NotFound>> (int id, IBillingRepository repository) =>
     {
         var product = await repository.GetProductAsync(id);
-        return product is null ? Results.NotFound() : Results.Ok(product);
+        return product is null ? TypedResults.NotFound() : TypedResults.Ok(product);
     })
-    .WithName("GetProductById")
-    .WithOpenApi();
+    .WithName("GetProduct")
+    .CacheOutput(policy => policy.Tag("products").SetVaryByRouteValue("id"));
 
-    api.MapPost("/products", async (Product product, IBillingRepository repository) =>
+    products.MapPost("/", async Task<CreatedAtRoute<Product>> (Product product, IBillingRepository repository, IOutputCacheStore cache, HttpContext context) =>
     {
         var created = await repository.SaveProductAsync(product);
-        return Results.Created($"/api/products/{created.Id}", created);
+        await cache.EvictByTagAsync("products", context.RequestAborted);
+        await cache.EvictByTagAsync("invoices", context.RequestAborted);
+        await cache.EvictByTagAsync("invoice-details", context.RequestAborted);
+        return TypedResults.CreatedAtRoute(created, "GetProduct", new { id = created.Id });
     })
-    .WithName("CreateProduct")
-    .WithOpenApi();
+    .WithName("CreateProduct");
 
-    api.MapPut("/products/{id:int}", async (int id, Product product, IBillingRepository repository) =>
+    products.MapPut("/{id:int}", async Task<Results<Ok<Product>, NotFound>> (int id, Product product, IBillingRepository repository, IOutputCacheStore cache, HttpContext context) =>
     {
+        var existing = await repository.GetProductAsync(id);
+        if (existing is null)
+        {
+            return TypedResults.NotFound();
+        }
+
         product.Id = id;
         var updated = await repository.SaveProductAsync(product);
-        return Results.Ok(updated);
+        await cache.EvictByTagAsync("products", context.RequestAborted);
+        await cache.EvictByTagAsync("invoices", context.RequestAborted);
+        await cache.EvictByTagAsync("invoice-details", context.RequestAborted);
+        return TypedResults.Ok(updated);
     })
-    .WithName("UpdateProduct")
-    .WithOpenApi();
+    .WithName("UpdateProduct");
 
-    api.MapDelete("/products/{id:int}", async (int id, IBillingRepository repository) =>
+    products.MapDelete("/{id:int}", async Task<Results<NoContent, NotFound>> (int id, IBillingRepository repository, IOutputCacheStore cache, HttpContext context) =>
     {
+        var existing = await repository.GetProductAsync(id);
+        if (existing is null)
+        {
+            return TypedResults.NotFound();
+        }
+
         await repository.DeleteProductAsync(id);
-        return Results.NoContent();
+        await cache.EvictByTagAsync("products", context.RequestAborted);
+        await cache.EvictByTagAsync("invoices", context.RequestAborted);
+        await cache.EvictByTagAsync("invoice-details", context.RequestAborted);
+        return TypedResults.NoContent();
     })
-    .WithName("DeleteProduct")
-    .WithOpenApi();
+    .WithName("DeleteProduct");
 }
 
 static void MapInvoiceEndpoints(RouteGroupBuilder api)
 {
-    api.MapGet("/invoices", async (bool includeDetails, IBillingRepository repository) =>
+    var invoices = api.MapGroup("/invoices");
+
+    invoices.MapGet("/", async Task<Ok<IReadOnlyList<Invoice>>> (bool includeDetails, IBillingRepository repository) =>
     {
-        var invoices = await repository.GetInvoicesAsync(includeDetails);
-        return Results.Ok(invoices);
+        var result = await repository.GetInvoicesAsync(includeDetails);
+        return TypedResults.Ok(result);
     })
     .WithName("GetInvoices")
-    .WithOpenApi();
+    .CacheOutput(policy => policy.Tag("invoices").SetVaryByQuery("includeDetails"));
 
-    api.MapGet("/invoices/{id:int}", async (int id, bool includeDetails, IBillingRepository repository) =>
+    invoices.MapGet("/{id:int}", async Task<Results<Ok<Invoice>, NotFound>> (int id, bool includeDetails, IBillingRepository repository) =>
     {
         var invoice = await repository.GetInvoiceAsync(id, includeDetails);
-        return invoice is null ? Results.NotFound() : Results.Ok(invoice);
+        return invoice is null ? TypedResults.NotFound() : TypedResults.Ok(invoice);
     })
-    .WithName("GetInvoiceById")
-    .WithOpenApi();
+    .WithName("GetInvoice")
+    .CacheOutput(policy => policy.Tag("invoices").SetVaryByRouteValue("id").SetVaryByQuery("includeDetails"));
 
-    api.MapGet("/invoices/{id:int}/details", async (int id, IBillingRepository repository) =>
+    invoices.MapPost("/", async Task<Results<CreatedAtRoute<Invoice>, ValidationProblem>> (InvoiceDocument payload, IBillingRepository repository, IOutputCacheStore cache, HttpContext context) =>
     {
-        var details = await repository.GetInvoiceDetailsAsync(id);
-        return Results.Ok(details);
-    })
-    .WithName("GetInvoiceDetails")
-    .WithOpenApi();
+        if (payload.Details is not { Count: > 0 })
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["details"] = new[] { "La facture doit contenir au moins une ligne de detail." }
+            });
+        }
 
-    api.MapPost("/invoices", async (InvoiceDocument payload, IBillingRepository repository) =>
-    {
         var created = await repository.SaveInvoiceAsync(payload.Invoice, payload.Details);
-        return Results.Created($"/api/invoices/{created.Id}", created);
+        await cache.EvictByTagAsync("invoices", context.RequestAborted);
+        await cache.EvictByTagAsync("invoice-details", context.RequestAborted);
+        return TypedResults.CreatedAtRoute(created, "GetInvoice", new { id = created.Id });
     })
-    .WithName("CreateInvoice")
-    .WithOpenApi();
+    .WithName("CreateInvoice");
 
-    api.MapPut("/invoices/{id:int}", async (int id, InvoiceDocument payload, IBillingRepository repository) =>
+    invoices.MapPut("/{id:int}", async Task<Results<Ok<Invoice>, NotFound, ValidationProblem>> (int id, InvoiceDocument payload, IBillingRepository repository, IOutputCacheStore cache, HttpContext context) =>
     {
+        if (payload.Details is not { Count: > 0 })
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["details"] = new[] { "La facture doit contenir au moins une ligne de detail." }
+            });
+        }
+
+        var existing = await repository.GetInvoiceAsync(id, includeDetails: false);
+        if (existing is null)
+        {
+            return TypedResults.NotFound();
+        }
+
         payload.Invoice.Id = id;
         var updated = await repository.SaveInvoiceAsync(payload.Invoice, payload.Details);
-        return Results.Ok(updated);
+        await cache.EvictByTagAsync("invoices", context.RequestAborted);
+        await cache.EvictByTagAsync("invoice-details", context.RequestAborted);
+        return TypedResults.Ok(updated);
     })
-    .WithName("UpdateInvoice")
-    .WithOpenApi();
+    .WithName("UpdateInvoice");
 
-    api.MapDelete("/invoices/{id:int}", async (int id, IBillingRepository repository) =>
+    invoices.MapDelete("/{id:int}", async Task<Results<NoContent, NotFound>> (int id, IBillingRepository repository, IOutputCacheStore cache, HttpContext context) =>
     {
+        var existing = await repository.GetInvoiceAsync(id, includeDetails: false);
+        if (existing is null)
+        {
+            return TypedResults.NotFound();
+        }
+
         await repository.DeleteInvoiceAsync(id);
-        return Results.NoContent();
+        await cache.EvictByTagAsync("invoices", context.RequestAborted);
+        await cache.EvictByTagAsync("invoice-details", context.RequestAborted);
+        return TypedResults.NoContent();
     })
-    .WithName("DeleteInvoice")
-    .WithOpenApi();
+    .WithName("DeleteInvoice");
+
+    var details = invoices.MapGroup("/{invoiceId:int}/details");
+
+    details.MapGet("/", async Task<Results<Ok<IReadOnlyList<InvoiceDetail>>, NotFound>> (int invoiceId, IBillingRepository repository) =>
+    {
+        var invoice = await repository.GetInvoiceAsync(invoiceId, includeDetails: false);
+        if (invoice is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var items = await repository.GetInvoiceDetailsAsync(invoiceId);
+        return TypedResults.Ok(items);
+    })
+    .WithName("GetInvoiceDetails")
+    .CacheOutput(policy => policy.Tag("invoice-details").SetVaryByRouteValue("invoiceId"));
+
+    details.MapGet("/{detailId:int}", async Task<Results<Ok<InvoiceDetail>, NotFound>> (int invoiceId, int detailId, IBillingRepository repository) =>
+    {
+        var detail = await repository.GetInvoiceDetailAsync(invoiceId, detailId);
+        return detail is null ? TypedResults.NotFound() : TypedResults.Ok(detail);
+    })
+    .WithName("GetInvoiceDetail")
+    .CacheOutput(policy => policy.Tag("invoice-details").SetVaryByRouteValue("invoiceId").SetVaryByRouteValue("detailId"));
+
+    details.MapPost("/", async Task<Results<CreatedAtRoute<InvoiceDetail>, NotFound, ValidationProblem>> (int invoiceId, InvoiceDetail detail, IBillingRepository repository, IOutputCacheStore cache, HttpContext context) =>
+    {
+        if (detail.ProductId == 0 || detail.Quantity <= 0)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["detail"] = new[] { "Le produit et la quantite doivent etre renseignes." }
+            });
+        }
+
+        var invoice = await repository.GetInvoiceAsync(invoiceId, includeDetails: false);
+        if (invoice is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var created = await repository.SaveInvoiceDetailAsync(invoiceId, detail);
+        await cache.EvictByTagAsync("invoices", context.RequestAborted);
+        await cache.EvictByTagAsync("invoice-details", context.RequestAborted);
+        return TypedResults.CreatedAtRoute(created, "GetInvoiceDetail", new { invoiceId, detailId = created.Id });
+    })
+    .WithName("CreateInvoiceDetail");
+
+    details.MapPut("/{detailId:int}", async Task<Results<Ok<InvoiceDetail>, NotFound, ValidationProblem>> (int invoiceId, int detailId, InvoiceDetail detail, IBillingRepository repository, IOutputCacheStore cache, HttpContext context) =>
+    {
+        if (detail.ProductId == 0 || detail.Quantity <= 0)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["detail"] = new[] { "Le produit et la quantite doivent etre renseignes." }
+            });
+        }
+
+        var existing = await repository.GetInvoiceDetailAsync(invoiceId, detailId);
+        if (existing is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        detail.Id = detailId;
+        var updated = await repository.SaveInvoiceDetailAsync(invoiceId, detail);
+        await cache.EvictByTagAsync("invoices", context.RequestAborted);
+        await cache.EvictByTagAsync("invoice-details", context.RequestAborted);
+        return TypedResults.Ok(updated);
+    })
+    .WithName("UpdateInvoiceDetail");
+
+    details.MapDelete("/{detailId:int}", async Task<Results<NoContent, NotFound>> (int invoiceId, int detailId, IBillingRepository repository, IOutputCacheStore cache, HttpContext context) =>
+    {
+        var existing = await repository.GetInvoiceDetailAsync(invoiceId, detailId);
+        if (existing is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        await repository.DeleteInvoiceDetailAsync(invoiceId, detailId);
+        await cache.EvictByTagAsync("invoices", context.RequestAborted);
+        await cache.EvictByTagAsync("invoice-details", context.RequestAborted);
+        return TypedResults.NoContent();
+    })
+    .WithName("DeleteInvoiceDetail");
 }
 
-internal sealed record InvoiceDocument(Invoice Invoice, IReadOnlyList<InvoiceDetail> Details);
+internal sealed record InvoiceDocument(
+    [property: Required] Invoice Invoice,
+    [property: Required, MinLength(1)] IReadOnlyList<InvoiceDetail> Details);

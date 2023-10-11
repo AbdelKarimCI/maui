@@ -12,6 +12,10 @@
                 <button class="btn btn-sm btn-outline-secondary" @onclick="ResetForm">Nouvelle facture</button>
             </div>
             <div class="card-body">
+                @if (!string.IsNullOrWhiteSpace(_errorMessage))
+                {
+                    <div class="alert alert-danger">@_errorMessage</div>
+                }
                 <EditForm Model="_invoiceForm" OnValidSubmit="SaveInvoiceAsync">
                     <div class="row g-3">
                         <div class="col-md-4">
@@ -188,6 +192,7 @@
     private Invoice _invoiceForm = new();
     private InvoiceDetailForm _detailForm = new();
     private bool _isBusy;
+    private string? _errorMessage;
 
     protected override async Task OnInitializedAsync()
     {
@@ -219,10 +224,30 @@
 
     private async Task SaveInvoiceAsync()
     {
-        var saved = await Repository.SaveInvoiceAsync(_invoiceForm, _details);
-        _invoiceForm = saved;
-        await LoadInvoicesAsync();
-        ResetForm();
+        if (_invoiceForm.ClientId == 0)
+        {
+            _errorMessage = "Selectionnez un client avant d'enregistrer.";
+            return;
+        }
+
+        if (_details.Count == 0)
+        {
+            _errorMessage = "Ajoutez au moins une ligne de detail avant d'enregistrer.";
+            return;
+        }
+
+        try
+        {
+            var saved = await Repository.SaveInvoiceAsync(_invoiceForm, _details);
+            _invoiceForm = saved;
+            await LoadInvoicesAsync();
+            _errorMessage = null;
+            ResetForm();
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = ex.Message;
+        }
     }
 
     private void GenerateNumber()
@@ -303,6 +328,7 @@
 
     private async Task EditInvoiceAsync(Invoice invoice)
     {
+        _errorMessage = null;
         _invoiceForm = new Invoice
         {
             Id = invoice.Id,
@@ -349,6 +375,7 @@
         };
         _details.Clear();
         _detailForm = new InvoiceDetailForm();
+        _errorMessage = null;
     }
 
     private string GetProductName(int productId) =>

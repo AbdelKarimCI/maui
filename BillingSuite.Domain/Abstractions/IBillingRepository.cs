@@ -17,6 +17,9 @@ public interface IBillingRepository
     Task<IReadOnlyList<Invoice>> GetInvoicesAsync(bool includeDetails = false, CancellationToken cancellationToken = default);
     Task<Invoice?> GetInvoiceAsync(int id, bool includeDetails = false, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<InvoiceDetail>> GetInvoiceDetailsAsync(int invoiceId, CancellationToken cancellationToken = default);
+    Task<InvoiceDetail?> GetInvoiceDetailAsync(int invoiceId, int detailId, CancellationToken cancellationToken = default);
+    Task<InvoiceDetail> SaveInvoiceDetailAsync(int invoiceId, InvoiceDetail detail, CancellationToken cancellationToken = default);
+    Task DeleteInvoiceDetailAsync(int invoiceId, int detailId, CancellationToken cancellationToken = default);
     Task<Invoice> SaveInvoiceAsync(Invoice invoice, IEnumerable<InvoiceDetail> details, CancellationToken cancellationToken = default);
     Task DeleteInvoiceAsync(int id, CancellationToken cancellationToken = default);
 }

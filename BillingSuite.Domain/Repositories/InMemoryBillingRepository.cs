@@ -247,6 +247,80 @@ public sealed class InMemoryBillingRepository : IBillingRepository
         }
     }
 
+    public async Task<InvoiceDetail?> GetInvoiceDetailAsync(int invoiceId, int detailId, CancellationToken cancellationToken = default)
+    {
+        await _mutex.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (_invoiceDetails.TryGetValue(invoiceId, out var details))
+            {
+                var detail = details.FirstOrDefault(item => item.Id == detailId);
+                return detail is null ? null : CloneDetail(detail);
+            }
+
+            return null;
+        }
+        finally
+        {
+            _mutex.Release();
+        }
+    }
+
+    public async Task<InvoiceDetail> SaveInvoiceDetailAsync(int invoiceId, InvoiceDetail detail, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(detail);
+
+        await _mutex.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (!_invoices.ContainsKey(invoiceId))
+            {
+                throw new InvalidOperationException($"Facture introuvable (Id={invoiceId}).");
+            }
+
+            var now = DateTime.UtcNow;
+            var storedDetail = UpsertInvoiceDetailUnsafe(invoiceId, detail, now);
+
+            if (_invoices.TryGetValue(invoiceId, out var invoice))
+            {
+                invoice.UpdatedAt = now;
+                invoice.TotalAmount = ComputeTotal(invoiceId);
+            }
+
+            return CloneDetail(storedDetail);
+        }
+        finally
+        {
+            _mutex.Release();
+        }
+    }
+
+    public async Task DeleteInvoiceDetailAsync(int invoiceId, int detailId, CancellationToken cancellationToken = default)
+    {
+        await _mutex.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (_invoiceDetails.TryGetValue(invoiceId, out var details))
+            {
+                details.RemoveAll(detail => detail.Id == detailId);
+                if (details.Count == 0)
+                {
+                    _invoiceDetails.TryRemove(invoiceId, out _);
+                }
+            }
+
+            if (_invoices.TryGetValue(invoiceId, out var invoice))
+            {
+                invoice.UpdatedAt = DateTime.UtcNow;
+                invoice.TotalAmount = ComputeTotal(invoiceId);
+            }
+        }
+        finally
+        {
+            _mutex.Release();
+        }
+    }
+
     public async Task<Invoice> SaveInvoiceAsync(Invoice invoice, IEnumerable<InvoiceDetail> details, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(invoice);
@@ -262,34 +336,41 @@ public sealed class InMemoryBillingRepository : IBillingRepository
 
             var storedInvoice = CloneInvoice(invoice, invoice.TotalAmount);
             var now = DateTime.UtcNow;
-            if (storedInvoice.Id == 0 || !_invoices.ContainsKey(storedInvoice.Id))
+
+            if (storedInvoice.Id != 0 && _invoices.TryGetValue(storedInvoice.Id, out var existingInvoice))
+            {
+                storedInvoice.CreatedAt = existingInvoice.CreatedAt;
+            }
+            else
             {
                 storedInvoice.Id = ++_invoiceId;
                 storedInvoice.CreatedAt = now;
             }
 
             storedInvoice.UpdatedAt = now;
+            _invoices[storedInvoice.Id] = storedInvoice;
 
-            var normalizedDetails = details.Select(CloneDetail).ToList();
-            foreach (var detail in normalizedDetails)
+            var persistedDetailIds = new HashSet<int>();
+            foreach (var detail in details)
             {
-                if (!_products.ContainsKey(detail.ProductId))
-                {
-                    throw new InvalidOperationException($"Produit introuvable (Id={detail.ProductId}).");
-                }
-
-                if (detail.Id == 0 || !_invoiceDetails.TryGetValue(storedInvoice.Id, out var existingList) || existingList.All(d => d.Id != detail.Id))
-                {
-                    detail.Id = ++_invoiceDetailId;
-                    detail.CreatedAt = now;
-                }
-
-                detail.InvoiceId = storedInvoice.Id;
-                detail.UpdatedAt = now;
+                var persisted = UpsertInvoiceDetailUnsafe(storedInvoice.Id, detail, now);
+                persistedDetailIds.Add(persisted.Id);
             }
 
-            _invoices[storedInvoice.Id] = storedInvoice;
-            _invoiceDetails[storedInvoice.Id] = normalizedDetails;
+            if (persistedDetailIds.Count == 0)
+            {
+                throw new InvalidOperationException("Une facture doit contenir au moins une ligne de detail.");
+            }
+
+            if (_invoiceDetails.TryGetValue(storedInvoice.Id, out var currentDetails))
+            {
+                currentDetails.RemoveAll(detail => !persistedDetailIds.Contains(detail.Id));
+                if (currentDetails.Count == 0)
+                {
+                    _invoiceDetails.TryRemove(storedInvoice.Id, out _);
+                }
+            }
+
             storedInvoice.TotalAmount = ComputeTotal(storedInvoice.Id);
 
             return CloneInvoice(storedInvoice, storedInvoice.TotalAmount);
@@ -312,6 +393,39 @@ public sealed class InMemoryBillingRepository : IBillingRepository
         {
             _mutex.Release();
         }
+    }
+
+    private InvoiceDetail UpsertInvoiceDetailUnsafe(int invoiceId, InvoiceDetail detail, DateTime timestamp)
+    {
+        if (!_products.ContainsKey(detail.ProductId))
+        {
+            throw new InvalidOperationException($"Produit introuvable (Id={detail.ProductId}).");
+        }
+
+        var list = _invoiceDetails.GetOrAdd(invoiceId, _ => new List<InvoiceDetail>());
+        var stored = detail.Id == 0
+            ? null
+            : list.FirstOrDefault(item => item.Id == detail.Id);
+
+        if (stored is null)
+        {
+            stored = new InvoiceDetail
+            {
+                Id = ++_invoiceDetailId,
+                InvoiceId = invoiceId,
+                CreatedAt = timestamp
+            };
+            list.Add(stored);
+        }
+
+        stored.InvoiceId = invoiceId;
+        stored.ProductId = detail.ProductId;
+        stored.Quantity = detail.Quantity;
+        stored.UnitPrice = detail.UnitPrice;
+        stored.Discount = detail.Discount;
+        stored.UpdatedAt = timestamp;
+
+        return stored;
     }
 
     private void Seed()

@@ -1,5 +1,11 @@
 # History (English)
 
+## 2023-10-11
+- Migrated to .NET MAUI 7.0.96 and refreshed toolkits (CommunityToolkit.Maui 5.2.0, CommunityToolkit.Mvvm 8.2.0).
+- Enriched the Minimal API with TypedResults, validation, OutputCache, RateLimiter, and dedicated detail CRUD `/invoices/{invoiceId}/details`.
+- Hardened the in-memory repository to handle line CRUD, preserve timestamps, and automatically recalculate totals.
+- Strengthened the Blazor editor (client validation + error messaging) and synchronized multilingual documentation/portfolio.
+
 ## 2022-11-08
 - Upgraded BillingSuite to .NET 7 / MAUI 7.0.49 with CommunityToolkit.Maui 2.0.0 and CommunityToolkit.Mvvm 8.0.0.
 - Extracted the shared core into `BillingSuite.Domain` (models, sample data, in-memory repository).
