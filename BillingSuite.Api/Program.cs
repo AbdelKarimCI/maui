@@ -34,6 +34,7 @@ builder.Services.AddCors(options =>
               .AllowAnyHeader()
               .AllowAnyMethod());
 });
+builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
@@ -47,6 +48,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+app.MapHealthChecks("/health");
 
 var api = app.MapGroup("/api")
     .RequireRateLimiting("api")

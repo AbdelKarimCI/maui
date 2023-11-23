@@ -3,13 +3,13 @@ using BillingSuite.Models;
 namespace BillingSuite.Domain.SampleData;
 
 /// <summary>
-/// Fournit un jeu de données de démonstration cohérent pour la suite BillingSuite.
-/// Conçu pour illustrer les scénarios CRUD sur les clients, produits et factures.
+/// Fournit un jeu de donnees de demonstration coherent pour la suite BillingSuite.
+/// Concu pour illustrer les scenarios CRUD sur les clients, produits et factures.
 /// </summary>
 public static class BillingSeed
 {
-    public static IReadOnlyList<Client> Clients => new[]
-    {
+    public static IReadOnlyList<Client> Clients =>
+    [
         new Client
         {
             FullName = "Jean Dupont",
@@ -31,10 +31,10 @@ public static class BillingSeed
             Phone = "+33 5 61 44 55 66",
             Address = "5 Rue du Soleil, Toulouse"
         }
-    };
+    ];
 
-    public static IReadOnlyList<Product> Products => new[]
-    {
+    public static IReadOnlyList<Product> Products =>
+    [
         new Product
         {
             Sku = "SRV-001",
@@ -45,7 +45,7 @@ public static class BillingSeed
         new Product
         {
             Sku = "DEV-001",
-            Name = "Développement fonctionnalité",
+            Name = "Developpement fonctionnalite",
             Description = "Implementation de fonctionnalite sur mesure",
             UnitPrice = 600m
         },
@@ -63,7 +63,7 @@ public static class BillingSeed
             Description = "Instance dediee avec supervision",
             UnitPrice = 450m
         }
-    };
+    ];
 
     public static Invoice BuildSampleInvoice(DateTime? issueDate = null)
     {
@@ -85,8 +85,8 @@ public static class BillingSeed
             throw new ArgumentException("Au moins deux produits sont requis pour generer une facture d'exemple.", nameof(products));
         }
 
-        return new[]
-        {
+        return
+        [
             new InvoiceDetail
             {
                 InvoiceId = invoice.Id,
@@ -102,6 +102,6 @@ public static class BillingSeed
                 UnitPrice = products[1].UnitPrice,
                 Discount = 50m
             }
-        };
+        ];
     }
 }

@@ -1,5 +1,12 @@
 # History (English)
 
+## 2023-11-23
+- Upgraded the full stack to .NET 8 and MAUI 8.0.3, aligning CommunityToolkit.Maui with 6.0.0 and enabling C# 12 scenarios.
+- Introduced the `BillingSuite.Worker` background service (BackgroundService, TimeProvider, PeriodicTimer) to surface invoice reminders.
+- Exposed a `/health` endpoint in the Minimal API to simplify production monitoring.
+- Modernized sample data (C# 12 collection expressions, ASCII normalization) and polished the shared domain.
+- Synced multilingual documentation and the portfolio to advertise the .NET 8 release.
+
 ## 2023-10-11
 - Migrated to .NET MAUI 7.0.96 and refreshed toolkits (CommunityToolkit.Maui 5.2.0, CommunityToolkit.Mvvm 8.2.0).
 - Enriched the Minimal API with TypedResults, validation, OutputCache, RateLimiter, and dedicated detail CRUD `/invoices/{invoiceId}/details`.
