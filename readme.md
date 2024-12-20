@@ -1,57 +1,57 @@
-# BillingSuite .NET 8 (MAUI 8.0.3 & Full Stack)
+# BillingSuite .NET 9 (MAUI 9.0 & Full Stack)
 
-Suite de facturation .NET 8 alignee sur les nouveautes disponibles au 23/11/2023. La solution illustre une experience coherente entre MAUI, WPF, Blazor Server, Minimal API, Worker et console autour d un noyau fonctionnel partage.
+Suite de facturation .NET 9 alignee sur les nouveautes disponibles au 19/12/2024. La solution illustre une experience coherente entre MAUI, WPF, Blazor Server, Minimal API, Worker et console autour d un noyau fonctionnel partage.
 
 ## Contenu de la solution
 ```
 BillingSuite.sln
 |- BillingSuite.Domain/          # Modeles, seed data (collection expressions C# 12) et depots exposes aux autres projets
-|- BillingSuite.Maui/            # Application MAUI 8.0.3 multi-plateforme (Android, iOS, MacCatalyst, Windows) avec SQLite et CommunityToolkit
-|- BillingSuite.Desktop/         # Client WPF .NET 8 pour postes Windows
-|- BillingSuite.Web/             # Blazor Server .NET 8 avec formulaires CRUD
-|- BillingSuite.Api/             # Minimal API .NET 8 (TypedResults, OutputCache, RateLimiter, Swagger, HealthCheck)
+|- BillingSuite.Maui/            # Application MAUI 9.0 multi-plateforme (Android, iOS, MacCatalyst, Windows) avec SQLite et CommunityToolkit
+|- BillingSuite.Desktop/         # Client WPF .NET 9 pour postes Windows
+|- BillingSuite.Web/             # Blazor Server .NET 9 avec formulaires CRUD
+|- BillingSuite.Api/             # Minimal API .NET 9 (TypedResults, OutputCache, RateLimiter, Swagger, HealthCheck)
 |- BillingSuite.Console/         # Interface CLI pour operations de facturation offline
-|- BillingSuite.Worker/          # Service en arriere-plan .NET 8 (BackgroundService + TimeProvider) pour rappels de factures
+|- BillingSuite.Worker/          # Service en arriere-plan .NET 9 (BackgroundService + TimeProvider) pour rappels de factures
 ```
 
-## Nouveautes 2023-11-23
-- Migration complete vers .NET 8 / MAUI 8.0.3 avec CommunityToolkit.Maui 6.0.0 et compatibilite C# 12.
-- Ajout d un Worker service (`BillingSuite.Worker`) illustre via `BackgroundService`, `TimeProvider` et `PeriodicTimer` pour la detection proactive des factures a echeance.
-- Minimal API enrichie d un endpoint de supervision (`/health`) via HealthChecks pour faciliter le monitoring.
-- Jeu de donnees de demonstration modernise (collection expressions, normalisation ASCII) et refactorisation pour net8.
-- Mises a jour de la documentation multilingue et du portfolio afin de refleter cette release.
+## Nouveautes 2024-12-19
+- Migration complete de toute la solution vers .NET 9 et MAUI 9.0 (Android, iOS, MacCatalyst, Windows) avec alignement des toolkits.
+- Harmonisation des applications web, API, desktop, console et worker autour du noyau commun `BillingSuite.Domain` net9.
+- Mise a niveau des charges de travail MAUI et des documentations de demarrage (framework net9.0-*) pour simplifier les scenarios multi plateformes.
+- Actualisation du jeu de tests manuels CRUD (clients, produits, factures, details) sur chaque front-end pour garantir la parite fonctionnelle.
+- Synchronisation des documents multilingues et de la fiche portfolio afin de mettre en avant la release .NET 9.
 
 ## Fonctionnalites clefs
 - CRUD complet pour clients, produits, factures et details avec seed data coherent.
 - Noyau `BillingSuite.Domain` partage entre toutes les applications (modeles, interfaces, depots, helpers SQLite).
 - Experiences dediees : MAUI mobile/desktop, Blazor Server, WPF, console, API REST et Worker pour automatisations.
 - Swagger/OpenAPI, invalidation des caches OutputCache, RateLimiter et surveillance `/health`.
-- Utilisation de concepts .NET 8 / C# 12 : primary constructors, collection expressions, `TimeProvider`, `Host.CreateApplicationBuilder`.
+- Utilisation de concepts .NET 9 / C# 12 : primary constructors, collection expressions, `TimeProvider`, `Host.CreateApplicationBuilder`.
 
 ## Technologies
-- .NET 8 et .NET MAUI 8.0.3 (Single Project).
-- CommunityToolkit.Maui 6.0.0, CommunityToolkit.Mvvm 8.2.0.
+- .NET 9 et .NET MAUI 9.0 (Single Project).
+- CommunityToolkit.Maui 9.0.0, CommunityToolkit.Mvvm 8.2.0.
 - sqlite-net-pcl 1.8.x pour la persistence embarquee.
-- ASP.NET Core Minimal API (.NET 8) avec SwaggerGen, TypedResults, OutputCache, RateLimiter et HealthChecks.
-- Blazor Server .NET 8.
-- WPF .NET 8 pour un poste Windows natif.
-- Worker service .NET 8 (Microsoft.Extensions.Hosting, BackgroundService).
+- ASP.NET Core Minimal API (.NET 9) avec SwaggerGen, TypedResults, OutputCache, RateLimiter et HealthChecks.
+- Blazor Server .NET 9.
+- WPF .NET 9 pour un poste Windows natif.
+- Worker service .NET 9 (Microsoft.Extensions.Hosting, BackgroundService).
 
 ## Prerequis
-1. SDK .NET 8.0.100 (ou superieur) avec workloads MAUI 8 installes :
+1. SDK .NET 9.0.100 (ou superieur) avec workloads MAUI 9 installes :
    ```powershell
    dotnet workload install maui --skip-manifest-update
    dotnet workload restore
    ```
    *(utiliser `--skip-manifest-update` si l environnement bloque la signature des manifestes)*
-2. Visual Studio 2022 17.8+ (charges MAUI/Blazor/WPF) ou CLI .NET 8.
+2. Visual Studio 2022 17.11+ (charges MAUI/Blazor/WPF) ou CLI .NET 9.
 3. Windows 11/10 pour WPF et la cible WinUI MAUI (macOS requis pour builds iOS/MacCatalyst).
 
 ## Demarrage rapide
 ### MAUI (desktop Windows)
 ```powershell
 cd BillingSuite.Maui
-dotnet build -t:Run -f net8.0-windows10.0.19041.0
+dotnet build -t:Run -f net9.0-windows10.0.19041.0
 ```
 
 ### API REST

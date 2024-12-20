@@ -1,5 +1,10 @@
 # History (English)
 
+## 2024-12-19
+- Upgraded the full suite to .NET 9 and MAUI 9.0, aligning CommunityToolkit.Maui with 9.0.0 for 2024 workloads.
+- Kept every application (web, API, desktop, console, worker) on the shared `BillingSuite.Domain` core targeting net9.
+- Synced the multilingual documentation and portfolio entry, validating CRUD journeys ahead of the .NET 9 showcase.
+
 ## 2023-11-23
 - Upgraded the full stack to .NET 8 and MAUI 8.0.3, aligning CommunityToolkit.Maui with 6.0.0 and enabling C# 12 scenarios.
 - Introduced the `BillingSuite.Worker` background service (BackgroundService, TimeProvider, PeriodicTimer) to surface invoice reminders.

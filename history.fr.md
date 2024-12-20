@@ -1,5 +1,10 @@
 # Historique (français)
 
+## 2024-12-19
+- Migration complete de la solution vers .NET 9 et MAUI 9.0 avec alignement sur CommunityToolkit.Maui 9.0.0.
+- Harmonisation des applications web, API, desktop, console et worker autour du noyau `BillingSuite.Domain` cible net9.
+- Documentation (readme, historiques multilingues, portfolio) synchronisee sur la release .NET 9 avec verification des parcours CRUD principaux.
+
 ## 2023-11-23
 - Migration complete vers .NET 8 et MAUI 8.0.3 avec mise a jour de CommunityToolkit.Maui 6.0.0.
 - Creation du service `BillingSuite.Worker` (BackgroundService, TimeProvider, PeriodicTimer) pour automatiser les rappels de factures.
