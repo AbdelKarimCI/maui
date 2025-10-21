@@ -58,6 +58,7 @@ var api = app.MapGroup("/api")
 MapClientEndpoints(api);
 MapProductEndpoints(api);
 MapInvoiceEndpoints(api);
+MapDashboardEndpoints(api);
 
 app.Run();
 
@@ -86,6 +87,7 @@ static void MapClientEndpoints(RouteGroupBuilder api)
         var created = await repository.SaveClientAsync(client);
         await cache.EvictByTagAsync("clients", context.RequestAborted);
         await cache.EvictByTagAsync("invoices", context.RequestAborted);
+        await cache.EvictByTagAsync("dashboard", context.RequestAborted);
         return TypedResults.CreatedAtRoute(created, "GetClient", new { id = created.Id });
     })
     .WithName("CreateClient");
@@ -102,6 +104,7 @@ static void MapClientEndpoints(RouteGroupBuilder api)
         var updated = await repository.SaveClientAsync(client);
         await cache.EvictByTagAsync("clients", context.RequestAborted);
         await cache.EvictByTagAsync("invoices", context.RequestAborted);
+        await cache.EvictByTagAsync("dashboard", context.RequestAborted);
         return TypedResults.Ok(updated);
     })
     .WithName("UpdateClient");
@@ -117,6 +120,7 @@ static void MapClientEndpoints(RouteGroupBuilder api)
         await repository.DeleteClientAsync(id);
         await cache.EvictByTagAsync("clients", context.RequestAborted);
         await cache.EvictByTagAsync("invoices", context.RequestAborted);
+        await cache.EvictByTagAsync("dashboard", context.RequestAborted);
         return TypedResults.NoContent();
     })
     .WithName("DeleteClient");
@@ -148,6 +152,7 @@ static void MapProductEndpoints(RouteGroupBuilder api)
         await cache.EvictByTagAsync("products", context.RequestAborted);
         await cache.EvictByTagAsync("invoices", context.RequestAborted);
         await cache.EvictByTagAsync("invoice-details", context.RequestAborted);
+        await cache.EvictByTagAsync("dashboard", context.RequestAborted);
         return TypedResults.CreatedAtRoute(created, "GetProduct", new { id = created.Id });
     })
     .WithName("CreateProduct");
@@ -165,6 +170,7 @@ static void MapProductEndpoints(RouteGroupBuilder api)
         await cache.EvictByTagAsync("products", context.RequestAborted);
         await cache.EvictByTagAsync("invoices", context.RequestAborted);
         await cache.EvictByTagAsync("invoice-details", context.RequestAborted);
+        await cache.EvictByTagAsync("dashboard", context.RequestAborted);
         return TypedResults.Ok(updated);
     })
     .WithName("UpdateProduct");
@@ -181,6 +187,7 @@ static void MapProductEndpoints(RouteGroupBuilder api)
         await cache.EvictByTagAsync("products", context.RequestAborted);
         await cache.EvictByTagAsync("invoices", context.RequestAborted);
         await cache.EvictByTagAsync("invoice-details", context.RequestAborted);
+        await cache.EvictByTagAsync("dashboard", context.RequestAborted);
         return TypedResults.NoContent();
     })
     .WithName("DeleteProduct");
@@ -219,6 +226,7 @@ static void MapInvoiceEndpoints(RouteGroupBuilder api)
         var created = await repository.SaveInvoiceAsync(payload.Invoice, payload.Details);
         await cache.EvictByTagAsync("invoices", context.RequestAborted);
         await cache.EvictByTagAsync("invoice-details", context.RequestAborted);
+        await cache.EvictByTagAsync("dashboard", context.RequestAborted);
         return TypedResults.CreatedAtRoute(created, "GetInvoice", new { id = created.Id });
     })
     .WithName("CreateInvoice");
@@ -243,6 +251,7 @@ static void MapInvoiceEndpoints(RouteGroupBuilder api)
         var updated = await repository.SaveInvoiceAsync(payload.Invoice, payload.Details);
         await cache.EvictByTagAsync("invoices", context.RequestAborted);
         await cache.EvictByTagAsync("invoice-details", context.RequestAborted);
+        await cache.EvictByTagAsync("dashboard", context.RequestAborted);
         return TypedResults.Ok(updated);
     })
     .WithName("UpdateInvoice");
@@ -258,6 +267,7 @@ static void MapInvoiceEndpoints(RouteGroupBuilder api)
         await repository.DeleteInvoiceAsync(id);
         await cache.EvictByTagAsync("invoices", context.RequestAborted);
         await cache.EvictByTagAsync("invoice-details", context.RequestAborted);
+        await cache.EvictByTagAsync("dashboard", context.RequestAborted);
         return TypedResults.NoContent();
     })
     .WithName("DeleteInvoice");
@@ -305,6 +315,7 @@ static void MapInvoiceEndpoints(RouteGroupBuilder api)
         var created = await repository.SaveInvoiceDetailAsync(invoiceId, detail);
         await cache.EvictByTagAsync("invoices", context.RequestAborted);
         await cache.EvictByTagAsync("invoice-details", context.RequestAborted);
+        await cache.EvictByTagAsync("dashboard", context.RequestAborted);
         return TypedResults.CreatedAtRoute(created, "GetInvoiceDetail", new { invoiceId, detailId = created.Id });
     })
     .WithName("CreateInvoiceDetail");
@@ -329,6 +340,7 @@ static void MapInvoiceEndpoints(RouteGroupBuilder api)
         var updated = await repository.SaveInvoiceDetailAsync(invoiceId, detail);
         await cache.EvictByTagAsync("invoices", context.RequestAborted);
         await cache.EvictByTagAsync("invoice-details", context.RequestAborted);
+        await cache.EvictByTagAsync("dashboard", context.RequestAborted);
         return TypedResults.Ok(updated);
     })
     .WithName("UpdateInvoiceDetail");
@@ -344,11 +356,26 @@ static void MapInvoiceEndpoints(RouteGroupBuilder api)
         await repository.DeleteInvoiceDetailAsync(invoiceId, detailId);
         await cache.EvictByTagAsync("invoices", context.RequestAborted);
         await cache.EvictByTagAsync("invoice-details", context.RequestAborted);
+        await cache.EvictByTagAsync("dashboard", context.RequestAborted);
         return TypedResults.NoContent();
     })
     .WithName("DeleteInvoiceDetail");
 }
 
+static void MapDashboardEndpoints(RouteGroupBuilder api)
+{
+    api.MapGet("/dashboard", async Task<Ok<BillingSummary>> (IBillingRepository repository) =>
+    {
+        var summary = await repository.GetSummaryAsync();
+        return TypedResults.Ok(summary);
+    })
+    .WithName("GetDashboard")
+    .CacheOutput(policy => policy.Tag("dashboard"));
+}
+
 internal sealed record InvoiceDocument(
     [property: Required] Invoice Invoice,
     [property: Required, MinLength(1)] IReadOnlyList<InvoiceDetail> Details);
+
+
+

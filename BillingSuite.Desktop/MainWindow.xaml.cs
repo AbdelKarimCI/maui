@@ -45,6 +45,7 @@ public partial class MainWindow : Window
         ResetClientForm();
         ResetProductForm();
         ResetInvoiceForm();
+        await UpdateSummaryAsync();
     }
 
     private async Task LoadClientsAsync()
@@ -79,6 +80,18 @@ public partial class MainWindow : Window
         }
     }
 
+    private async Task UpdateSummaryAsync()
+    {
+        var summary = await _repository.GetSummaryAsync();
+        SummaryClientsTextBlock.Text = $"Clients: {summary.ClientCount}";
+        SummaryProductsTextBlock.Text = $"Produits: {summary.ProductCount}";
+        SummaryInvoicesTextBlock.Text =
+            $"Factures: {summary.InvoiceCount} (Brouillon {summary.DraftInvoices} | Envoyee {summary.SentInvoices} | Payee {summary.PaidInvoices} | Retard {summary.OverdueInvoices})";
+        SummaryRevenueTextBlock.Text = $"Chiffre mois: {summary.RevenueThisMonth.ToString(\"C\", CultureInfo.CurrentCulture)}";
+        SummaryOutstandingTextBlock.Text = $"Impayes: {summary.OutstandingBalance.ToString(\"C\", CultureInfo.CurrentCulture)}";
+        SummaryGeneratedTextBlock.Text = $"Synthese: {summary.GeneratedAtUtc:yyyy-MM-dd HH:mm}";
+    }
+
     private void PopulateClientCombo()
     {
         InvoiceClientComboBox.ItemsSource = Clients;
@@ -107,6 +120,7 @@ public partial class MainWindow : Window
         await _repository.SaveClientAsync(client);
         await LoadClientsAsync();
         ResetClientForm();
+        await UpdateSummaryAsync();
     }
 
     private async void DeleteClientButton_Click(object sender, RoutedEventArgs e)
@@ -119,6 +133,7 @@ public partial class MainWindow : Window
         await _repository.DeleteClientAsync(_editingClientId);
         await LoadClientsAsync();
         ResetClientForm();
+        await UpdateSummaryAsync();
     }
 
     private void ResetClientButton_Click(object sender, RoutedEventArgs e) => ResetClientForm();
@@ -159,6 +174,7 @@ public partial class MainWindow : Window
         await _repository.SaveProductAsync(product);
         await LoadProductsAsync();
         ResetProductForm();
+        await UpdateSummaryAsync();
     }
 
     private async void DeleteProductButton_Click(object sender, RoutedEventArgs e)
@@ -171,6 +187,7 @@ public partial class MainWindow : Window
         await _repository.DeleteProductAsync(_editingProductId);
         await LoadProductsAsync();
         ResetProductForm();
+        await UpdateSummaryAsync();
     }
 
     private void ResetProductButton_Click(object sender, RoutedEventArgs e) => ResetProductForm();
@@ -225,6 +242,7 @@ public partial class MainWindow : Window
         await _repository.SaveInvoiceAsync(invoice, InvoiceDetails.ToList());
         await LoadInvoicesAsync();
         ResetInvoiceForm();
+        await UpdateSummaryAsync();
     }
 
     private async void DeleteInvoiceButton_Click(object sender, RoutedEventArgs e)
@@ -237,6 +255,7 @@ public partial class MainWindow : Window
         await _repository.DeleteInvoiceAsync(_editingInvoiceId);
         await LoadInvoicesAsync();
         ResetInvoiceForm();
+        await UpdateSummaryAsync();
     }
 
     private void ResetInvoiceButton_Click(object sender, RoutedEventArgs e) => ResetInvoiceForm();

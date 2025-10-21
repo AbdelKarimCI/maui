@@ -14,6 +14,7 @@ public interface IBillingRepository
     Task<Product> SaveProductAsync(Product product, CancellationToken cancellationToken = default);
     Task DeleteProductAsync(int id, CancellationToken cancellationToken = default);
 
+    Task<BillingSummary> GetSummaryAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Invoice>> GetInvoicesAsync(bool includeDetails = false, CancellationToken cancellationToken = default);
     Task<Invoice?> GetInvoiceAsync(int id, bool includeDetails = false, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<InvoiceDetail>> GetInvoiceDetailsAsync(int invoiceId, CancellationToken cancellationToken = default);

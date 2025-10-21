@@ -1,5 +1,12 @@
 # History (English)
 
+## 2025-10-21
+- Upgraded every workload to .NET MAUI 9.0.120 SR12 while keeping all front ends aligned on .NET 9.
+- Introduced the BillingSummary aggregate plus the /api/dashboard endpoint with OutputCache invalidation.
+- Enriched dashboards: MAUI surfaces totals, averages and statuses; the console gains a dedicated view; Blazor shows the same metrics; the WPF client adds a live status bar.
+- The InvoiceReminder worker now logs the global state before sending reminders to ease supervision.
+- Updated multilingual documentation and the portfolio entry to highlight the new usage scenarios.
+
 ## 2024-12-19
 - Upgraded the full suite to .NET 9 and MAUI 9.0, aligning CommunityToolkit.Maui with 9.0.0 for 2024 workloads.
 - Kept every application (web, API, desktop, console, worker) on the shared `BillingSuite.Domain` core targeting net9.

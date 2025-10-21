@@ -1,5 +1,12 @@
 # Historique (français)
 
+## 2025-10-21
+- Mise a niveau vers .NET MAUI 9.0.120 SR12 et alignement des workloads .NET 9 sur l ensemble des projets clients.
+- Creation du resume BillingSummary et de l endpoint /api/dashboard pour alimenter les tableaux de bord avec invalidation OutputCache.
+- Tableaux de bord enrichis : application MAUI (totaux, panier moyen, statuts), console (vue dediee), Blazor (metriques detaillees) et client WPF (barre d etat dynamique).
+- Worker InvoiceReminder journalisant la synthese globale a chaque cycle pour faciliter la supervision.
+- Documentation multilingue et fiche portfolio mises a jour pour decrire les nouveaux cas d'utilisation.
+
 ## 2024-12-19
 - Migration complete de la solution vers .NET 9 et MAUI 9.0 avec alignement sur CommunityToolkit.Maui 9.0.0.
 - Harmonisation des applications web, API, desktop, console et worker autour du noyau `BillingSuite.Domain` cible net9.

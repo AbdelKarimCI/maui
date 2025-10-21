@@ -1,3 +1,4 @@
+using System.Globalization;
 using BillingSuite.Domain.Abstractions;
 using BillingSuite.Domain.Repositories;
 using BillingSuite.Models;
@@ -15,6 +16,7 @@ static async Task RunAsync(IBillingRepository repository)
         Console.WriteLine("1. Clients");
         Console.WriteLine("2. Products");
         Console.WriteLine("3. Invoices");
+        Console.WriteLine("4. Dashboard");
         Console.WriteLine("0. Exit");
         Console.Write("Select menu: ");
         var choice = Console.ReadLine();
@@ -30,6 +32,9 @@ static async Task RunAsync(IBillingRepository repository)
                 break;
             case "3":
                 await ManageInvoicesAsync(repository);
+                break;
+            case "4":
+                await ShowDashboardAsync(repository);
                 break;
             case "0":
                 Console.WriteLine("Good bye!");
@@ -233,6 +238,21 @@ static async Task ManageInvoicesAsync(IBillingRepository repository)
 
         Console.WriteLine();
     }
+}
+
+static async Task ShowDashboardAsync(IBillingRepository repository)
+{
+    var summary = await repository.GetSummaryAsync();
+
+    Console.WriteLine("--- Dashboard ---");
+    Console.WriteLine($"Clients: {summary.ClientCount}");
+    Console.WriteLine($"Products: {summary.ProductCount}");
+    Console.WriteLine($"Invoices: {summary.InvoiceCount} (Draft: {summary.DraftInvoices}, Sent: {summary.SentInvoices}, Paid: {summary.PaidInvoices}, Overdue: {summary.OverdueInvoices})");
+    Console.WriteLine($"Total invoiced: {summary.TotalInvoiced.ToString("C", CultureInfo.CurrentCulture)}");
+    Console.WriteLine($"Revenue this month: {summary.RevenueThisMonth.ToString("C", CultureInfo.CurrentCulture)}");
+    Console.WriteLine($"Outstanding balance: {summary.OutstandingBalance.ToString("C", CultureInfo.CurrentCulture)}");
+    Console.WriteLine($"Average invoice: {summary.AverageInvoiceValue.ToString("C", CultureInfo.CurrentCulture)}");
+    Console.WriteLine($"Generated at (UTC): {summary.GeneratedAtUtc:yyyy-MM-dd HH:mm:ss}");
 }
 
 static async Task CreateInvoiceAsync(IBillingRepository repository, int invoiceId = 0)

@@ -40,6 +40,14 @@ public sealed class InvoiceReminderWorker(
             .OrderBy(invoice => invoice.DueDate)
             .ToList();
 
+        var summary = await repository.GetSummaryAsync(cancellationToken);
+        logger.LogInformation(
+            "Etat global: {ClientCount} clients, {InvoiceCount} factures, total facture {TotalInvoiced}, encours {OutstandingBalance}.",
+            summary.ClientCount,
+            summary.InvoiceCount,
+            summary.TotalInvoiced,
+            summary.OutstandingBalance);
+
         if (candidates.Count == 0)
         {
             logger.LogDebug("Aucune facture a rappeler pour la periode se terminant le {DueDate:d}.", upcomingDueDate);

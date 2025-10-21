@@ -9,7 +9,7 @@
     <RefreshView Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsBusy}">
         <ScrollView>
             <VerticalStackLayout Spacing="16">
-                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto">
                     <Frame Margin="0,0,12,0" Padding="16" BackgroundColor="{StaticResource SurfaceColor}" HasShadow="False">
                         <VerticalStackLayout>
                             <Label Text="Clients" FontSize="14" TextColor="{StaticResource TextSecondaryColor}" />
@@ -33,8 +33,22 @@
 
                     <Frame Grid.Row="1" Grid.Column="1" Padding="16" BackgroundColor="{StaticResource SurfaceColor}" HasShadow="False">
                         <VerticalStackLayout>
+                            <Label Text="Total facture" FontSize="14" TextColor="{StaticResource TextSecondaryColor}" />
+                            <Label Text="{Binding TotalRevenue, StringFormat='{}{0:C}'}" FontAttributes="Bold" FontSize="28" />
+                        </VerticalStackLayout>
+                    </Frame>
+
+                    <Frame Grid.Row="2" Padding="16" BackgroundColor="{StaticResource SurfaceColor}" HasShadow="False">
+                        <VerticalStackLayout>
                             <Label Text="Chiffre du mois" FontSize="14" TextColor="{StaticResource TextSecondaryColor}" />
                             <Label Text="{Binding MonthlyRevenue, StringFormat='{}{0:C}'}" FontAttributes="Bold" FontSize="28" />
+                        </VerticalStackLayout>
+                    </Frame>
+
+                    <Frame Grid.Row="2" Grid.Column="1" Padding="16" BackgroundColor="{StaticResource SurfaceColor}" HasShadow="False">
+                        <VerticalStackLayout>
+                            <Label Text="Panier moyen" FontSize="14" TextColor="{StaticResource TextSecondaryColor}" />
+                            <Label Text="{Binding AverageInvoiceValue, StringFormat='{}{0:C}'}" FontAttributes="Bold" FontSize="28" />
                         </VerticalStackLayout>
                     </Frame>
                 </Grid>
@@ -43,8 +57,34 @@
                     <VerticalStackLayout Spacing="8">
                         <Label Text="Balance en attente" FontSize="14" TextColor="{StaticResource TextSecondaryColor}" />
                         <Label Text="{Binding OutstandingBalance, StringFormat='{}{0:C}'}" FontAttributes="Bold" FontSize="24" />
-                        <Label Text="Suivez vos encaissements et relancez vos clients directement depuis l'application."
-                               TextColor="{StaticResource TextSecondaryColor}" />
+                        <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
+                            <Label Text="Factures en retard" FontSize="12" TextColor="{StaticResource TextSecondaryColor}" />
+                            <Label Text="{Binding OverdueInvoices}" FontAttributes="Bold" FontSize="16" TextColor="{StaticResource DangerColor}" />
+                        </HorizontalStackLayout>
+                    </VerticalStackLayout>
+                </Frame>
+
+                <Frame Padding="16" BackgroundColor="{StaticResource SurfaceColor}" HasShadow="False">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Statuts des factures" FontSize="14" TextColor="{StaticResource TextSecondaryColor}" />
+                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="12">
+                            <VerticalStackLayout>
+                                <Label Text="Brouillons" FontSize="12" TextColor="{StaticResource TextSecondaryColor}" />
+                                <Label Text="{Binding DraftInvoices}" FontAttributes="Bold" FontSize="24" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout>
+                                <Label Text="Envoyees" FontSize="12" TextColor="{StaticResource TextSecondaryColor}" />
+                                <Label Text="{Binding SentInvoices}" FontAttributes="Bold" FontSize="24" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout>
+                                <Label Text="Payees" FontSize="12" TextColor="{StaticResource TextSecondaryColor}" />
+                                <Label Text="{Binding PaidInvoices}" FontAttributes="Bold" FontSize="24" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout>
+                                <Label Text="Retard" FontSize="12" TextColor="{StaticResource TextSecondaryColor}" />
+                                <Label Text="{Binding OverdueInvoices}" FontAttributes="Bold" FontSize="24" TextColor="{StaticResource DangerColor}" />
+                            </VerticalStackLayout>
+                        </Grid>
                     </VerticalStackLayout>
                 </Frame>
             </VerticalStackLayout>

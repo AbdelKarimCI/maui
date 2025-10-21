@@ -198,6 +198,52 @@ public sealed class InMemoryBillingRepository : IBillingRepository
         }
     }
 
+    public async Task<BillingSummary> GetSummaryAsync(CancellationToken cancellationToken = default)
+    {
+        await _mutex.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var timestamp = DateTime.UtcNow;
+            var invoices = _invoices.Values
+                .Select(invoice => (invoice, total: ComputeTotal(invoice.Id)))
+                .ToList();
+
+            var totalInvoiced = invoices.Sum(item => item.total);
+            var revenueThisMonth = invoices
+                .Where(item => item.invoice.IssueDate.Year == timestamp.Year && item.invoice.IssueDate.Month == timestamp.Month)
+                .Sum(item => item.total);
+            var outstanding = invoices
+                .Where(item => !IsPaidStatus(item.invoice.Status))
+                .Sum(item => item.total);
+
+            var draftInvoices = invoices.Count(item => IsDraftStatus(item.invoice.Status));
+            var sentInvoices = invoices.Count(item => IsSentStatus(item.invoice.Status));
+            var paidInvoices = invoices.Count(item => IsPaidStatus(item.invoice.Status));
+            var overdueInvoices = invoices.Count(item => item.invoice.DueDate.Date < timestamp.Date && !IsPaidStatus(item.invoice.Status));
+            var invoiceCount = invoices.Count;
+
+            return new BillingSummary
+            {
+                ClientCount = _clients.Count,
+                ProductCount = _products.Count,
+                InvoiceCount = invoiceCount,
+                TotalInvoiced = Math.Round(totalInvoiced, 2),
+                RevenueThisMonth = Math.Round(revenueThisMonth, 2),
+                OutstandingBalance = Math.Round(outstanding, 2),
+                AverageInvoiceValue = invoiceCount == 0 ? 0m : Math.Round(totalInvoiced / invoiceCount, 2),
+                DraftInvoices = draftInvoices,
+                SentInvoices = sentInvoices,
+                PaidInvoices = paidInvoices,
+                OverdueInvoices = overdueInvoices,
+                GeneratedAtUtc = timestamp
+            };
+        }
+        finally
+        {
+            _mutex.Release();
+        }
+    }
+
     public async Task<IReadOnlyList<Invoice>> GetInvoicesAsync(bool includeDetails = false, CancellationToken cancellationToken = default)
     {
         await _mutex.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -490,6 +536,33 @@ public sealed class InMemoryBillingRepository : IBillingRepository
         }
 
         return Math.Round(details.Sum(detail => detail.LineTotal), 2);
+    }
+
+    private static bool IsDraftStatus(string? status) =>
+        ContainsKeyword(status, "draft", "brouillon");
+
+    private static bool IsSentStatus(string? status) =>
+        ContainsKeyword(status, "envoy", "sent");
+
+    private static bool IsPaidStatus(string? status) =>
+        ContainsKeyword(status, "pay");
+
+    private static bool ContainsKeyword(string? status, params string[] keywords)
+    {
+        if (string.IsNullOrWhiteSpace(status))
+        {
+            return false;
+        }
+
+        foreach (var keyword in keywords)
+        {
+            if (status.IndexOf(keyword, StringComparison.InvariantCultureIgnoreCase) >= 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool MatchesSearch(string? candidate, string search) =>

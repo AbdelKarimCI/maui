@@ -1,5 +1,5 @@
 @page "/"
-
+@using BillingSuite.Models
 @inject IBillingRepository Repository
 
 <h2 class="mb-4">Tableau de bord</h2>
@@ -8,62 +8,103 @@
 {
     <p>Chargement...</p>
 }
+else if (_summary is null)
+{
+    <div class="alert alert-warning">Aucune donnee de synthese n est disponible.</div>
+}
 else
 {
     <div class="row g-4">
         <div class="col-md-3">
-            <div class="card shadow-sm">
+            <div class="card shadow-sm h-100">
                 <div class="card-body text-center">
                     <h5 class="card-title">Clients</h5>
-                    <p class="display-6">@_clientCount</p>
+                    <p class="display-6">@_summary.ClientCount</p>
                 </div>
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card shadow-sm">
+            <div class="card shadow-sm h-100">
                 <div class="card-body text-center">
                     <h5 class="card-title">Produits</h5>
-                    <p class="display-6">@_productCount</p>
+                    <p class="display-6">@_summary.ProductCount</p>
                 </div>
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card shadow-sm">
+            <div class="card shadow-sm h-100">
                 <div class="card-body text-center">
                     <h5 class="card-title">Factures</h5>
-                    <p class="display-6">@_invoiceCount</p>
+                    <p class="display-6">@_summary.InvoiceCount</p>
                 </div>
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card shadow-sm">
+            <div class="card shadow-sm h-100">
                 <div class="card-body text-center">
-                    <h5 class="card-title">Revenus</h5>
-                    <p class="display-6">@_totalAmount.ToString("C")</p>
+                    <h5 class="card-title">Total facture</h5>
+                    <p class="display-6">@_summary.TotalInvoiced.ToString("C")</p>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+        <div class="col-md-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h6 class="card-subtitle text-muted mb-2">Chiffre du mois</h6>
+                    <p class="h4">@_summary.RevenueThisMonth.ToString("C")</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h6 class="card-subtitle text-muted mb-2">Impayes</h6>
+                    <p class="h4 text-danger">@_summary.OutstandingBalance.ToString("C")</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h6 class="card-subtitle text-muted mb-2">Panier moyen</h6>
+                    <p class="h4">@_summary.AverageInvoiceValue.ToString("C")</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h6 class="card-subtitle text-muted mb-2">Factures en retard</h6>
+                    <p class="display-6 text-danger">@_summary.OverdueInvoices</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mt-4">
+        <div class="card-body">
+            <h5 class="card-title">Statuts des factures</h5>
+            <div class="d-flex flex-wrap gap-3">
+                <span class="badge bg-secondary fs-6">Brouillons: @_summary.DraftInvoices</span>
+                <span class="badge bg-primary fs-6">Envoyees: @_summary.SentInvoices</span>
+                <span class="badge bg-success fs-6">Payees: @_summary.PaidInvoices</span>
+                <span class="badge bg-danger fs-6">Retard: @_summary.OverdueInvoices</span>
+            </div>
+            <p class="text-muted mt-3 mb-0">Synthese generee (UTC): @_summary.GeneratedAtUtc.ToString("yyyy-MM-dd HH:mm")</p>
         </div>
     </div>
 }
 
 @code {
     private bool _isBusy = true;
-    private int _clientCount;
-    private int _productCount;
-    private int _invoiceCount;
-    private decimal _totalAmount;
+    private BillingSummary? _summary;
 
     protected override async Task OnInitializedAsync()
     {
-        var clientsTask = Repository.GetClientsAsync();
-        var productsTask = Repository.GetProductsAsync();
-        var invoices = await Repository.GetInvoicesAsync(includeDetails: false);
-
-        _invoiceCount = invoices.Count;
-        _totalAmount = invoices.Sum(invoice => invoice.TotalAmount);
-        _clientCount = (await clientsTask).Count;
-        _productCount = (await productsTask).Count;
-
+        _summary = await Repository.GetSummaryAsync();
         _isBusy = false;
     }
 }
